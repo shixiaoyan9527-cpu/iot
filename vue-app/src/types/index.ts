@@ -28,6 +28,7 @@ export interface AuthProject {
   id: string; projectName: string; projectKey: string; serverId: string
   deployType: DeployType; deviceUsed: number; deviceLimit: number
   authDate: string; endDate: string; licenseKey: string
+  smsUsed: number; smsTotal: number
 }
 
 // 侧边栏条目
@@ -37,3 +38,19 @@ export type SidebarEntry = SidebarItem | SidebarGroup
 
 // 语言
 export type Lang = "zh" | "en"
+
+// 租户项目（嵌套在租户下）
+export interface TenantProject {
+  id: string; name: string; deviceCount: number; authorizedCount: number; diskUsage: number; endDate: string
+}
+
+// 租户实体
+export interface Tenant {
+  id: string; name: string; contactPerson: string; contactPhone: string
+  admin: string; adminPhone: string; status: 'enabled' | 'disabled'
+  userCount: number; maxProjects: number;
+  deviceCount: number; onlineDeviceCount: number;
+  diskUsed: number; diskTotal: number;
+  projectCount: number; authorizedProjectCount: number
+  projects: TenantProject[]; createdAt: string
+}

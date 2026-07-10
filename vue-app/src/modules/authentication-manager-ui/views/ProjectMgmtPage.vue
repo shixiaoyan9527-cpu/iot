@@ -26,7 +26,7 @@ function cancelEditDesc() { editDescVal.value = project.value?.description || ''
 
 const showAuthModal = ref(false)
 const editingAuthId = ref<string | null>(null)
-const editForm = ref({ projectName: '', projectKey: '', deployType: 'local' as 'local' | 'cloud', serverId: '', deviceLimit: '', authDate: '', endDate: '', licenseKey: '' })
+const editForm = ref({ projectName: '', projectKey: '', deployType: 'local' as 'local' | 'cloud', serverId: '', deviceLimit: '', smsTotal: '', authDate: '', endDate: '', licenseKey: '' })
 
 function submitAuth(data: typeof editForm.value) {
   if (editingAuthId.value) store.editAuthProject(editingAuthId.value, data)

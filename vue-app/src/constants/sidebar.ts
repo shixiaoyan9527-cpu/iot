@@ -35,5 +35,6 @@ export const SYSTEM_SIDEBAR = [
   { icon: "MessageSquare", label: "消息管理", key: "message" },
   { icon: "ScrollText", label: "日志管理", key: "logs" },
   { icon: "Image", label: "文件管理", key: "files" },
+  { icon: "Team", label: "租户管理", key: "tenant-mgmt" },
   { icon: "Shield", label: "授权管理", key: "auth-mgmt" },
 ]

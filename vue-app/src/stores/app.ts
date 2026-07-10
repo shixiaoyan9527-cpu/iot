@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { Project, Device, Member, AuthProject, DeployType } from '@/types'
-import { INITIAL_PROJECTS, MOCK_AUTH_PROJECTS, MOCK_DEVICES, MOCK_MEMBERS } from '@/data/projects'
+import type { Project, Device, Member, AuthProject, DeployType, Tenant } from '@/types'
+import { INITIAL_PROJECTS, MOCK_AUTH_PROJECTS, MOCK_DEVICES, MOCK_MEMBERS, MOCK_TENANTS } from '@/data/projects'
 import { genKey, generateLicenseKey } from '@/utils'
 
 export const useAppStore = defineStore('app', () => {
@@ -15,6 +15,36 @@ export const useAppStore = defineStore('app', () => {
   const members = ref<Member[]>([...MOCK_MEMBERS])
   // 授权管理
   const authProjects = ref<AuthProject[]>([...MOCK_AUTH_PROJECTS])
+
+  // 租户管理
+  const tenants = ref<Tenant[]>([...MOCK_TENANTS])
+
+  function addTenant(data: Omit<Tenant, 'id' | 'createdAt'>) {
+    const now = new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+    tenants.value.push({
+      ...data,
+      id: String(Date.now()),
+      createdAt: now,
+    })
+  }
+
+  function editTenant(id: string, data: Partial<Tenant>) {
+    const idx = tenants.value.findIndex(t => t.id === id)
+    if (idx >= 0) {
+      tenants.value[idx] = { ...tenants.value[idx], ...data }
+    }
+  }
+
+  function deleteTenant(id: string) {
+    tenants.value = tenants.value.filter(t => t.id !== id)
+  }
+
+  function toggleTenantStatus(id: string) {
+    const t = tenants.value.find(t => t.id === id)
+    if (t) {
+      t.status = t.status === 'enabled' ? 'disabled' : 'enabled'
+    }
+  }
 
   function login() { view.value = 'projects' }
   function logout() { view.value = 'login'; currentProject.value = null; currentMember.value = null }
@@ -44,7 +74,7 @@ export const useAppStore = defineStore('app', () => {
     view.value = 'projects'
   }
 
-  function addAuthProject(data: { projectName: string; projectKey: string; deployType: DeployType; serverId: string; deviceLimit: string; authDate: string; endDate: string; licenseKey: string }) {
+  function addAuthProject(data: { projectName: string; projectKey: string; deployType: DeployType; serverId: string; deviceLimit: string; authDate: string; endDate: string; licenseKey: string; smsTotal: string }) {
     const now = new Date().toISOString().slice(0, 10)
     authProjects.value.push({
       id: String(Date.now()), projectName: data.projectName, projectKey: data.projectKey,
@@ -52,14 +82,15 @@ export const useAppStore = defineStore('app', () => {
       deviceLimit: Number(data.deviceLimit), authDate: data.authDate || now,
       endDate: data.endDate || now,
       licenseKey: data.licenseKey || generateLicenseKey(data.serverId.trim()),
+      smsUsed: 0, smsTotal: Number(data.smsTotal) || 0,
     })
   }
 
-  function editAuthProject(id: string, data: { projectName: string; projectKey: string; deployType: DeployType; serverId: string; deviceLimit: string; authDate: string; endDate: string; licenseKey: string }) {
+  function editAuthProject(id: string, data: { projectName: string; projectKey: string; deployType: DeployType; serverId: string; deviceLimit: string; authDate: string; endDate: string; licenseKey: string; smsTotal: string }) {
     const now = new Date().toISOString().slice(0, 10)
     const idx = authProjects.value.findIndex(p => p.id === id)
     if (idx >= 0) {
-      authProjects.value[idx] = { ...authProjects.value[idx], ...data, deviceLimit: Number(data.deviceLimit), authDate: data.authDate || now, endDate: data.endDate || now }
+      authProjects.value[idx] = { ...authProjects.value[idx], ...data, deviceLimit: Number(data.deviceLimit), authDate: data.authDate || now, endDate: data.endDate || now, smsTotal: Number(data.smsTotal) || 0 }
     }
   }
 
@@ -88,10 +119,11 @@ export const useAppStore = defineStore('app', () => {
   }
 
   return {
-    view, projects, currentProject, currentMember, members, authProjects,
+    view, projects, currentProject, currentMember, members, authProjects, tenants,
     login, logout, navigate, enterProject, manageProject,
     createProject, updateProject, removeProject,
     addAuthProject, editAuthProject, deleteAuthProject,
     removeMember, updateMember,
+    addTenant, editTenant, deleteTenant, toggleTenantStatus,
   }
 })

@@ -18,6 +18,7 @@ const props = defineProps<{
   form: {
     projectName: string; projectKey: string; deployType: 'local' | 'cloud'
     serverId: string; deviceLimit: string; authDate: string; endDate: string; licenseKey: string
+    smsTotal: string
   }
 }>()
 const emit = defineEmits<{
@@ -84,11 +85,17 @@ export default { name: 'AuthEditModal' }
         <Typography.Text class="auth-form-label">服务器 ID <span style="color:#ff4d4f;">*</span></Typography.Text>
         <Input v-model:value="localForm.serverId" class="auth-form-control" size="large" placeholder="如 SRV-CN-BJ-001" />
       </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
         <div>
-          <Typography.Text class="auth-form-label">授权数量 <span style="color:#ff4d4f;">*</span></Typography.Text>
+          <Typography.Text class="auth-form-label">设备授权数量 <span style="color:#ff4d4f;">*</span></Typography.Text>
           <Input v-model:value="localForm.deviceLimit" class="auth-form-control" size="large" type="number" placeholder="如 100" />
         </div>
+        <div>
+          <Typography.Text class="auth-form-label">短信授权数量</Typography.Text>
+          <Input v-model:value="localForm.smsTotal" class="auth-form-control" size="large" type="number" placeholder="如 500" />
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
         <div>
           <Typography.Text class="auth-form-label">授权日期</Typography.Text>
           <DatePicker v-model:value="localAuthDate" class="auth-form-control" size="large" style="width: 100%;" format="YYYY/MM/DD" placeholder="年/月/日" />
