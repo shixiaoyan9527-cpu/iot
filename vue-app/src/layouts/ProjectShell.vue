@@ -1,20 +1,97 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import {
   ApiOutlined, BellOutlined, GlobalOutlined, UserOutlined,
   MenuFoldOutlined, MenuUnfoldOutlined, FolderOutlined, HomeOutlined, DatabaseOutlined,
   InfoCircleOutlined, ArrowRightOutlined, BranchesOutlined, WifiOutlined,
   ControlOutlined, ThunderboltOutlined, CheckOutlined, DownOutlined,
-  QrcodeOutlined, FileTextOutlined, LogoutOutlined,
+  QrcodeOutlined, FileTextOutlined, LogoutOutlined, PlusOutlined,
+  SafetyCertificateOutlined, AppstoreOutlined,
 } from '@ant-design/icons-vue'
-import { Layout, Menu, MenuItem, SubMenu, Button, Space, Avatar, Tooltip, Badge } from 'ant-design-vue'
+import { Layout, Menu, MenuItem, SubMenu, Button, Space, Avatar, Tooltip, Badge, message } from 'ant-design-vue'
 import { useClickOutside } from '@/hooks/useClickOutside'
+import { DEVICE_SIDEBAR } from '@/constants/sidebar'
+import type { SidebarEntry } from '@/types'
 
 const router = useRouter()
+const route = useRoute()
 const store = useAppStore()
 const collapsed = ref(false)
+
+// 菜单点击路由映射
+const menuRouteMap: Record<string, string> = {
+  home: '/dashboard',
+  dashboard: '/dashboard',
+  devices: '/devices',
+  products: '/products',
+  groups: '/groups',
+  'product-categories': '/product-categories',
+  'ops-dashboard': '/ops-dashboard',
+  'access-gateway': '/access-gateway',
+  'protocol-mgmt': '/protocol-mgmt',
+  'network-components': '/network-components',
+  'certificate-mgmt': '/certificate-mgmt',
+  'plugin-mgmt': '/plugin-mgmt',
+  'notify-config': '/notify-config',
+  'notify-template': '/notify-template',
+  'alert-dashboard': '/alert-dashboard',
+  'alert-basic-config': '/alert-basic-config',
+  'alert-config': '/alert-config',
+  'alert-records': '/alert-records',
+  scenes: '/scenes',
+  'project-mgmt': '/project-mgmt',
+}
+
+function onMenuClick({ key }: { key: string }) {
+  const path = menuRouteMap[key]
+  if (path) router.push(path)
+}
+
+// 图标映射：sidebar 常量中字符串 → 实际 Ant Design 图标组件
+const MENU_ICON_MAP: Record<string, any> = {
+  Home: HomeOutlined,
+  Database: DatabaseOutlined,
+  Dashboard: ControlOutlined,
+  Folder: FolderOutlined,
+  Appstore: AppstoreOutlined,
+  Store: AppstoreOutlined,
+  Thunderbolt: ThunderboltOutlined,
+  CloudServer: WifiOutlined,
+  FileText: FileTextOutlined,
+  Global: GlobalOutlined,
+  SafetyCertificate: SafetyCertificateOutlined,
+  AppstoreAdd: PlusOutlined,
+  Bell: BellOutlined,
+  AlertTriangle: InfoCircleOutlined,
+  Setting: ControlOutlined,
+  Control: ControlOutlined,
+  GitBranch: BranchesOutlined,
+  SlidersHorizontal: ControlOutlined,
+}
+
+// 项目级 tab 配置及路由映射
+const projectTabs = [
+  { label: '物联网', routes: ['/devices', '/products', '/dashboard', '/device-detail', '/groups', '/product-categories', '/ops-dashboard', '/access-gateway', '/protocol-mgmt', '/network-components', '/certificate-mgmt', '/plugin-mgmt', '/notify-config', '/notify-template', '/alert-dashboard', '/alert-basic-config', '/alert-config', '/alert-records', '/scenes'] },
+  { label: '系统管理', routes: ['/project-mgmt', '/project-system', '/member-detail'] },
+  { label: '人工智能', routes: [] },
+]
+
+// 根据当前路由动态判断激活的 tab
+const activeTabKey = computed(() => {
+  const path = route.path
+  for (const tab of projectTabs) {
+    if (tab.routes.some(r => path.startsWith(r))) return tab.label
+  }
+  return '物联网'
+})
+
+function handleTabClick(label: string) {
+  if (label === '物联网') router.push('/devices')
+  else if (label === '系统管理') router.push('/project-system')
+  else if (label === '人工智能') message.info('人工智能功能开发中')
+}
 
 // 项目切换器
 const showSwitcher = ref(false)
@@ -55,9 +132,9 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
         <span v-if="!collapsed" style="font-size: 18px; font-weight: 700; color: #1677ff;">星纵物联AIOT平台</span>
       </div>
       <nav style="flex: 1; padding: 0 8px; display: flex; height: 100%;">
-        <a v-for="item in ['物联网','系统管理','人工智能']" :key="item"
-          :style="{ padding: '0 20px', height: '100%', display: 'flex', alignItems: 'center', fontSize: 15, fontWeight: 500, borderBottom: item==='物联网' ? '2px solid #1677ff' : '2px solid transparent', color: item==='物联网' ? '#1677ff' : '#595959', cursor: 'pointer' }"
-          @click="item==='系统管理' ? router.push('/system') : item==='物联网' ? router.push('/devices') : null">{{ item }}</a>
+        <a v-for="tab in projectTabs" :key="tab.label"
+          :style="{ padding: '0 20px', height: '100%', display: 'flex', alignItems: 'center', fontSize: 15, fontWeight: 500, borderBottom: activeTabKey===tab.label ? '2px solid #1677ff' : '2px solid transparent', color: activeTabKey===tab.label ? '#1677ff' : '#595959', cursor: 'pointer' }"
+          @click="handleTabClick(tab.label)">{{ tab.label }}</a>
       </nav>
       <Space :size="24">
         <!-- 告警 -->
@@ -128,15 +205,20 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
             <div style="border-top: 1px solid #f0f0f0; padding: 10px 20px; cursor: pointer; color: #1677ff; font-size: 14px;" @click="router.push('/projects'); showSwitcher = false">所有项目</div>
           </div>
         </div>
-        <Menu mode="inline" :style="{ borderRight: 0 }" :inlineCollapsed="collapsed" :defaultSelectedKeys="['devices']" :defaultOpenKeys="['device-mgmt']" @click="({ key }) => { if (key==='project-mgmt') router.push('/project-mgmt'); else if (key==='devices') router.push('/devices'); }">
-          <MenuItem key="home"><HomeOutlined /><span>首页</span></MenuItem>
-          <SubMenu key="device-mgmt" title="设备管理"><template #icon><DatabaseOutlined /></template><MenuItem key="devices">设备列表</MenuItem><MenuItem key="products">产品管理</MenuItem><MenuItem key="groups">设备分组</MenuItem></SubMenu>
-          <SubMenu key="ops" title="运维管理"><template #icon><ThunderboltOutlined /></template><MenuItem key="ops-overview">运维概览</MenuItem><MenuItem key="remote-config">远程配置</MenuItem><MenuItem key="firmware">固件升级</MenuItem></SubMenu>
-          <SubMenu key="alerts" title="告警中心"><template #icon><InfoCircleOutlined /></template><MenuItem key="alert-records">告警记录</MenuItem><MenuItem key="notify-config">通知配置</MenuItem></SubMenu>
-          <MenuItem key="northbound"><ArrowRightOutlined /><span>北向输出</span></MenuItem>
-          <SubMenu key="rules" title="规则引擎"><template #icon><BranchesOutlined /></template><MenuItem key="scenes">场景联动</MenuItem><MenuItem key="data-flow">数据流转</MenuItem></SubMenu>
-          <MenuItem key="data"><WifiOutlined /><span>数据采集</span></MenuItem>
-          <MenuItem key="project-mgmt"><ControlOutlined /><span>项目设置</span></MenuItem>
+        <Menu mode="inline" :style="{ borderRight: 0 }" :inlineCollapsed="collapsed" :defaultSelectedKeys="['dashboard']" :defaultOpenKeys="['device-mgmt']" @click="onMenuClick">
+          <template v-for="entry in DEVICE_SIDEBAR" :key="entry.key">
+            <MenuItem v-if="entry.type === 'item'" :key="entry.key">
+              <component :is="MENU_ICON_MAP[entry.icon]" />
+              <span>{{ entry.label }}</span>
+            </MenuItem>
+            <SubMenu v-else :key="entry.key" :title="entry.label">
+              <template #icon><component :is="MENU_ICON_MAP[entry.icon]" /></template>
+              <MenuItem v-for="child in entry.children" :key="child.key">
+                <component :is="MENU_ICON_MAP[child.icon]" />
+                <span>{{ child.label }}</span>
+              </MenuItem>
+            </SubMenu>
+          </template>
         </Menu>
         </div>
         <div style="border-top: 1px solid #f0f0f0; padding: 12px 16px; text-align: center; flex-shrink: 0;">

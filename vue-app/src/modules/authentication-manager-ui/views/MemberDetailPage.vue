@@ -2,8 +2,8 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAppStore } from '@/stores/app'
-import { Tabs, Table, Button, Input, Select, Typography, Space, Card, Modal, Checkbox, Tooltip, message } from 'ant-design-vue'
-import { PlusOutlined, DeleteOutlined, RightOutlined, SearchOutlined, ReloadOutlined, ExclamationCircleOutlined } from '@ant-design/icons-vue'
+import { Tabs, Table, Button, Input, Typography, Space, Card, Modal, message } from 'ant-design-vue'
+import { RightOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -40,7 +40,6 @@ function saveSettings() {
 }
 
 const search = ref('')
-const selectedRowKeys = ref<string[]>([])
 const currentPage = ref(1)
 const pageSize = ref(10)
 
@@ -76,48 +75,6 @@ const deviceColumns = [
   { title: '设备活跃时间', dataIndex: 'lastOnline', key: 'lastOnline', width: 180 },
   { title: '关联时间', dataIndex: 'linkedAt', key: 'linkedAt', width: 180 },
 ]
-
-const showAddDeviceModal = ref(false)
-const addDeviceSearch = ref('')
-const addDeviceSelected = ref<string[]>([])
-
-// 可添加设备候选池：项目内尚未关联到该成员的设备
-const devicePool = [
-  { id: "d13", name: "红外感应器-13", status: "online", type: "传感器", product: "IR-90", lastOnline: "2025-06-22 16:20:00" },
-  { id: "d14", name: "电磁阀-14", status: "offline", type: "执行器", product: "VAL-70", lastOnline: "2025-06-21 10:05:00" },
-  { id: "d15", name: "光照传感器-15", status: "online", type: "传感器", product: "LUX-20", lastOnline: "2025-06-22 16:15:00" },
-  { id: "d16", name: "PM2.5检测仪-16", status: "alert", type: "检测仪", product: "PM-X2", lastOnline: "2025-06-22 13:40:00" },
-  { id: "d17", name: "智能插座-17", status: "online", type: "控制器", product: "SKT-10", lastOnline: "2025-06-22 16:18:00" },
-]
-// 候选 = 设备池中排除已关联的设备，并按关键词过滤
-const availableDevices = computed(() => {
-  const linkedIds = new Set(allDevices.value.map(d => d.id))
-  return devicePool.filter(d =>
-    !linkedIds.has(d.id) && d.name.includes(addDeviceSearch.value)
-  )
-})
-function openAddDevice() { addDeviceSearch.value = ''; addDeviceSelected.value = []; showAddDeviceModal.value = true }
-function doAddDevices() {
-  const now = new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
-  // 将勾选的候选设备补充关联时间后加入已关联列表
-  const added = devicePool
-    .filter(d => addDeviceSelected.value.includes(d.id))
-    .map(d => ({ ...d, linkedAt: now }))
-  if (added.length) allDevices.value = [...added, ...allDevices.value]
-  showAddDeviceModal.value = false
-  addDeviceSelected.value = []
-}
-
-const showRemoveDeviceModal = ref(false)
-function confirmRemoveDevices() {
-  if (selectedRowKeys.value.length === 0) return
-  showRemoveDeviceModal.value = true
-}
-function doRemoveDevices() {
-  allDevices.value = allDevices.value.filter(d => !selectedRowKeys.value.includes(d.id))
-  selectedRowKeys.value = []
-  showRemoveDeviceModal.value = false
-}
 
 const showRemoveMemberModal = ref(false)
 function doRemoveMember() {
@@ -157,11 +114,7 @@ function doRemoveMember() {
         <Input v-model:value="search" placeholder="搜索设备名称" style="width: 220px;">
           <template #prefix><SearchOutlined /></template>
         </Input>
-        <Space>
-          <Button type="primary" @click="openAddDevice"><PlusOutlined /> 添加关联设备</Button>
-          <Button danger @click="confirmRemoveDevices" :disabled="selectedRowKeys.length === 0"><DeleteOutlined /> 移除关联设备</Button>
-          <Button @click="search = ''"><ReloadOutlined /> 刷新</Button>
-        </Space>
+        <Button @click="search = ''"><ReloadOutlined /> 刷新</Button>
       </div>
       <Card :body-style="{ padding: 0 }">
         <Table
@@ -169,7 +122,6 @@ function doRemoveMember() {
           :data-source="filteredDevices"
           row-key="id"
           size="middle"
-          :row-selection="{ selectedRowKeys, onChange: (keys: any[]) => selectedRowKeys = keys as string[] }"
           :pagination="{
             current: currentPage,
             pageSize: pageSize,
@@ -203,21 +155,6 @@ function doRemoveMember() {
     </Card>
 
     <!-- Modals -->
-    <Modal v-model:open="showAddDeviceModal" title="添加关联设备" :width="600" @ok="doAddDevices" @cancel="showAddDeviceModal = false" okText="确定" cancelText="取消">
-      <Input v-model:value="addDeviceSearch" placeholder="搜索设备" style="margin-bottom: 12px;">
-        <template #prefix><SearchOutlined /></template>
-      </Input>
-      <Checkbox.Group v-model:value="addDeviceSelected" style="width: 100%;">
-        <div v-for="d in availableDevices" :key="d.id" style="padding: 8px 0; border-bottom: 1px solid #f5f5f5;">
-          <Checkbox :value="d.id">{{ d.name }} ({{ d.type }})</Checkbox>
-        </div>
-      </Checkbox.Group>
-    </Modal>
-
-    <Modal v-model:open="showRemoveDeviceModal" title="移除关联设备" :width="400" @ok="doRemoveDevices" @cancel="showRemoveDeviceModal = false" okText="确认移除" cancelText="取消">
-      <p>确定要移除选中的 {{ selectedRowKeys.length }} 台关联设备吗？</p>
-    </Modal>
-
     <Modal v-model:open="showRemoveMemberModal" title="移除成员" :width="400" @ok="doRemoveMember" @cancel="showRemoveMemberModal = false" okText="确认移除" cancelText="取消">
       <p>确定要移除成员 <b>{{ member?.nickname }}</b> 吗？</p>
     </Modal>

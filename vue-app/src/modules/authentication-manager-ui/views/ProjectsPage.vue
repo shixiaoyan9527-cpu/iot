@@ -87,6 +87,11 @@ const dropdownItemHover = 'padding: 8px 16px; cursor: pointer; font-size: 14px; 
         </div>
         <span style="font-size: 18px; font-weight: 700; color: #1677ff;">星纵物联AIOT平台</span>
       </Space>
+      <!-- 仅超级管理员可见：全局系统管理 tab -->
+      <nav v-if="store.isSuperAdmin" style="display: flex; height: 100%; align-items: center; padding: 0 8px;">
+        <a style="padding: 0 20px; height: 100%; display: flex; align-items: center; font-size: 15px; font-weight: 500; border-bottom: 2px solid #1677ff; color: #1677ff; cursor: pointer;"
+          @click="router.push('/system')">系统管理</a>
+      </nav>
       <Space :size="24">
         <!-- 移动端 -->
         <span style="font-size: 15px; color: #595959; cursor: pointer;" @click="showQrMenu = true">移动端</span>

@@ -1,4 +1,4 @@
-import type { Project, Device, Member, AuthProject, Tenant } from '@/types'
+import type { Project, Device, Member, AuthProject, Tenant, Role, SystemUser, Department, RoleGroup, Product, Firmware, Position, AssetBinding } from '@/types'
 
 export const INITIAL_PROJECTS: Project[] = [
   { id: "1", name: "别墅智控", description: "别墅全屋智能设备监控与自动化控制系统", key: "PR_tCQmULaA3Z", deviceCount: 36, memberCount: 2, onlineCount: 34, createdAt: "2024-03-15 09:30:00", updatedAt: "2025-06-20 14:22:00", owned: true },
@@ -154,4 +154,85 @@ export const MOCK_TENANTS: Tenant[] = [
     ],
     createdAt: "2025-02-14 09:20:00",
   },
+]
+
+// 模拟角色数据
+export const MOCK_ROLES: Role[] = [
+  { id: "r1", name: "超级管理员", description: "拥有系统所有权限", applyToProject: true },
+  { id: "r2", name: "运维工程师", description: "负责设备运维与监控", applyToProject: true },
+  { id: "r3", name: "开发工程师", description: "负责设备开发与调试", applyToProject: true },
+  { id: "r4", name: "普通用户", description: "仅查看设备数据", applyToProject: true },
+  { id: "r5", name: "只读用户", description: "仅可查看，不可操作", applyToProject: true },
+  { id: "r6", name: "审计员", description: "系统操作审计与日志审查", applyToProject: false },
+  { id: "r7", name: "自定义角色A", description: "自定义权限组合", applyToProject: false },
+]
+
+// 模拟系统用户数据
+export const MOCK_SYSTEM_USERS: SystemUser[] = [
+  { id: "u1", name: "张管理员", username: "admin", type: "admin", typeId: "admin", status: 1, telephone: "138****8001", email: "admin@iot.com", roleList: [{ id: "r1", name: "超级管理员" }], orgList: [{ id: "d1", name: "总部" }], createTime: "2024-01-10 08:00:00" },
+  { id: "u2", name: "李运维", username: "li.ops", type: "user", typeId: "user", status: 1, telephone: "139****8002", email: "li.ops@iot.com", roleList: [{ id: "r2", name: "运维工程师" }], orgList: [{ id: "d2", name: "运维部" }], createTime: "2024-03-15 09:30:00" },
+  { id: "u3", name: "王开发", username: "wang.dev", type: "user", typeId: "user", status: 1, telephone: "137****8003", email: "wang.dev@iot.com", roleList: [{ id: "r3", name: "开发工程师" }], orgList: [{ id: "d3", name: "研发中心" }], createTime: "2024-05-20 10:00:00" },
+  { id: "u4", name: "陈用户", username: "chen.user", type: "user", typeId: "user", status: 1, telephone: "135****8004", email: "chen.user@iot.com", roleList: [{ id: "r4", name: "普通用户" }], orgList: [{ id: "d5", name: "市场部" }], createTime: "2024-07-08 11:15:00" },
+  { id: "u5", name: "赵读", username: "zhao.readonly", type: "user", typeId: "user", status: 1, telephone: "136****8005", email: "zhao.ro@iot.com", roleList: [{ id: "r5", name: "只读用户" }], orgList: [{ id: "d6", name: "财务部" }], createTime: "2024-08-12 14:20:00" },
+  { id: "u6", name: "孙审计", username: "sun.audit", type: "user", typeId: "user", status: 0, telephone: "159****8006", email: "sun.audit@iot.com", roleList: [{ id: "r6", name: "审计员" }], orgList: [{ id: "d1", name: "总部" }], createTime: "2024-09-05 08:45:00" },
+  { id: "u7", name: "周测试", username: "zhou.test", type: "user", typeId: "user", status: 1, telephone: "177****8007", email: "zhou.test@iot.com", roleList: [{ id: "r3", name: "开发工程师" }, { id: "r4", name: "普通用户" }], orgList: [{ id: "d3", name: "研发中心" }], createTime: "2025-01-18 13:00:00" },
+  { id: "u8", name: "刘技术", username: "liu.tech", type: "user", typeId: "user", status: 0, telephone: "138****8008", email: "liu.tech@iot.com", roleList: [{ id: "r4", name: "普通用户" }], orgList: [{ id: "d4", name: "技术部" }], createTime: "2025-02-25 10:30:00" },
+]
+
+// 模拟组织/部门数据
+export const MOCK_DEPARTMENTS: Department[] = [
+  { id: "d1", name: "总部", parentId: "", sortIndex: 1, level: 1 },
+  { id: "d2", name: "运维部", parentId: "d1", sortIndex: 1, level: 2 },
+  { id: "d3", name: "研发中心", parentId: "d1", sortIndex: 2, level: 2 },
+  { id: "d4", name: "技术部", parentId: "d3", sortIndex: 1, level: 3 },
+  { id: "d5", name: "市场部", parentId: "d1", sortIndex: 3, level: 2 },
+  { id: "d6", name: "财务部", parentId: "d1", sortIndex: 4, level: 2 },
+  { id: "d7", name: "产品部", parentId: "d3", sortIndex: 2, level: 3 },
+  { id: "d8", name: "人力资源部", parentId: "d1", sortIndex: 5, level: 2 },
+]
+
+// 模拟产品数据
+export const MOCK_PRODUCTS: Product[] = [
+  { id: "prod1", name: "TMP-3000 温度传感器", description: "工业级温度传感器，支持MQTT协议", accessType: "MQTT", deviceType: "传感器", status: 1, categoryName: "环境监测", deviceCount: 45, createTime: "2024-01-15 09:00:00" },
+  { id: "prod2", name: "VIB-200X 振动检测仪", description: "高精度振动检测设备，支持HTTP/Modbus", accessType: "HTTP", deviceType: "检测仪", status: 1, categoryName: "振动监测", deviceCount: 32, createTime: "2024-02-20 14:30:00" },
+  { id: "prod3", name: "ELM-500 电能表", description: "智能电能计量设备，CoAP协议接入", accessType: "CoAP", deviceType: "计量仪", status: 1, categoryName: "能源管理", deviceCount: 28, createTime: "2024-03-10 10:00:00" },
+  { id: "prod4", name: "GW-Pro 智能网关", description: "边缘智能网关，支持多协议转换", accessType: "MQTT", deviceType: "网关", status: 1, categoryName: "网关设备", deviceCount: 12, createTime: "2024-04-05 08:00:00" },
+  { id: "prod5", name: "CAM-4K 摄像头", description: "4K高清摄像设备，支持RTSP/HTTP", accessType: "HTTP", deviceType: "视频", status: 1, categoryName: "安防监控", deviceCount: 56, createTime: "2024-05-18 16:00:00" },
+  { id: "prod6", name: "PRS-100 压力表", description: "高精度压力传感器，支持Modbus RTU", accessType: "Modbus", deviceType: "传感器", status: 1, categoryName: "压力监测", deviceCount: 18, createTime: "2024-06-12 11:30:00" },
+  { id: "prod7", name: "SMK-V2 烟雾报警器", description: "光电式烟雾检测报警器", accessType: "MQTT", deviceType: "报警器", status: 0, categoryName: "消防设备", deviceCount: 5, createTime: "2024-07-22 09:00:00" },
+  { id: "prod8", name: "ACC-100 门禁控制器", description: "多功能门禁管理系统控制器", accessType: "HTTP", deviceType: "控制器", status: 1, categoryName: "安防监控", deviceCount: 20, createTime: "2024-08-30 14:00:00" },
+]
+
+// 模拟固件数据
+export const MOCK_FIRMWARES: Firmware[] = [
+  { id: "f1", name: "TMP-3000固件V2.1", version: "2.1.0", productId: "prod1", productName: "TMP-3000 温度传感器", signMethod: "MD5", fileSize: "2.3 MB", description: "优化温度采样频率，修复偶发断连问题", createTime: "2025-05-10 10:00:00" },
+  { id: "f2", name: "VIB-200X固件V1.5", version: "1.5.0", productId: "prod2", productName: "VIB-200X 振动检测仪", signMethod: "SHA256", fileSize: "4.1 MB", description: "新增频谱分析功能", createTime: "2025-05-22 16:30:00" },
+  { id: "f3", name: "GW-Pro网关固件V3.0", version: "3.0.1", productId: "prod4", productName: "GW-Pro 智能网关", signMethod: "SHA256", fileSize: "8.7 MB", description: "支持更多协议转换，性能提升30%", createTime: "2025-06-01 09:15:00" },
+  { id: "f4", name: "CAM-4K固件V1.8", version: "1.8.2", productId: "prod5", productName: "CAM-4K 摄像头", signMethod: "MD5", fileSize: "5.2 MB", description: "修复RTSP推流内存泄漏", createTime: "2025-06-15 14:00:00" },
+  { id: "f5", name: "ELM-500固件V2.0", version: "2.0.0", productId: "prod3", productName: "ELM-500 电能表", signMethod: "SHA256", fileSize: "3.6 MB", description: "全新计量算法，精度提升至0.1级", createTime: "2025-07-01 11:00:00" },
+]
+
+// 模拟职位数据
+export const MOCK_POSITIONS: Position[] = [
+  { id: "pos1", name: "部门经理", orgId: "d1", orgName: "总部", description: "负责部门日常管理与战略规划", sortIndex: 1, status: 1 },
+  { id: "pos2", name: "运维总监", orgId: "d2", orgName: "运维部", description: "统筹运维资源与重大故障处理", sortIndex: 1, status: 1 },
+  { id: "pos3", name: "运维工程师", orgId: "d2", orgName: "运维部", description: "负责设备日常巡检与维护", sortIndex: 2, status: 1 },
+  { id: "pos4", name: "研发经理", orgId: "d3", orgName: "研发中心", description: "负责研发团队管理与项目推进", sortIndex: 1, status: 1 },
+  { id: "pos5", name: "高级开发工程师", orgId: "d4", orgName: "技术部", description: "负责核心技术方案设计与攻坚", sortIndex: 1, status: 1 },
+  { id: "pos6", name: "产品经理", orgId: "d7", orgName: "产品部", description: "负责产品需求分析与功能规划", sortIndex: 1, status: 1 },
+  { id: "pos7", name: "市场推广专员", orgId: "d5", orgName: "市场部", description: "负责产品市场推广与品牌宣传", sortIndex: 1, status: 1 },
+  { id: "pos8", name: "财务主管", orgId: "d6", orgName: "财务部", description: "负责公司财务核算与预算管理", sortIndex: 1, status: 1 },
+]
+
+// 模拟组织资产绑定数据
+export const MOCK_ORG_ASSETS: AssetBinding[] = [
+  { id: "ab1", orgId: "d2", type: "product", targetId: "prod1", targetName: "TMP-3000 温度传感器", permission: "read-write" },
+  { id: "ab2", orgId: "d2", type: "product", targetId: "prod2", targetName: "VIB-200X 振动检测仪", permission: "read-write" },
+  { id: "ab3", orgId: "d3", type: "product", targetId: "prod3", targetName: "ELM-500 电能表", permission: "read-write" },
+  { id: "ab4", orgId: "d3", type: "product", targetId: "prod4", targetName: "GW-Pro 智能网关", permission: "read-write" },
+  { id: "ab5", orgId: "d5", type: "product", targetId: "prod5", targetName: "CAM-4K 摄像头", permission: "read" },
+  { id: "ab6", orgId: "d2", type: "device", targetId: "d1", targetName: "温度传感器-01", permission: "read-write", accessType: "MQTT", status: 1 },
+  { id: "ab7", orgId: "d2", type: "device", targetId: "d2", targetName: "振动检测仪-03", permission: "read-write", accessType: "HTTP", status: 1 },
+  { id: "ab8", orgId: "d3", type: "device", targetId: "d3", targetName: "压力表-07", permission: "read-write", accessType: "CoAP", status: 0 },
+  { id: "ab9", orgId: "d3", type: "device", targetId: "d4", targetName: "电能表-12", permission: "read", accessType: "Modbus", status: 1 },
 ]

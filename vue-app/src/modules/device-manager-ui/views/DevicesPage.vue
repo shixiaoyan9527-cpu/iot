@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { PlusOutlined, UploadOutlined, DownloadOutlined, EditOutlined, CopyOutlined, SettingOutlined, DeleteOutlined, SearchOutlined, ReloadOutlined, UnorderedListOutlined, AppstoreOutlined, RightOutlined } from '@ant-design/icons-vue'
-import { Table, Button, Select, Input, Space, Typography, Row, Col, Card, Tooltip } from 'ant-design-vue'
+import { Table, Button, Select, Input, Space, Row, Col, Card } from 'ant-design-vue'
 
 const store = useAppStore()
 const project = computed(() => store.currentProject!)
@@ -30,7 +30,7 @@ const columns = [
   { title: '设备类型', dataIndex: 'type', key: 'type', width: 120 },
   { title: '所属产品', dataIndex: 'product', key: 'product', width: 140 },
   { title: '最后上线时间', dataIndex: 'lastOnline', key: 'lastOnline', width: 180 },
-  { title: '操作', key: 'action', width: 220 },
+  { title: '操作', key: 'action', width: 220, fixed: 'right' as const },
 ]
 
 const stats = computed(() => [
@@ -63,7 +63,7 @@ function statusText(s: string) { return s === 'online' ? '在线' : s === 'alert
 
 <template>
   <div style="padding: 16px 24px 24px;">
-    <!-- 顶部模块（白色背景，独立于内容卡片） -->
+    <!-- 顶部模块 -->
     <div style="background: #fff; margin: -16px -24px 16px; padding: 16px 24px 20px; border-bottom: 1px solid #f0f0f0;">
     <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
       <span>物联网</span>
@@ -88,25 +88,28 @@ function statusText(s: string) { return s === 'online' ? '在线' : s === 'alert
     </Row>
     </div>
 
-    <!-- Filter bar -->
+    <!-- Search Bar — JetLinks 对齐：默认 middle 尺寸 -->
     <Card :body-style="{ padding: '12px 24px' }" style="border-radius: 8px 8px 0 0; border-bottom: none;">
-      <Space wrap :size="12">
-        <Space.Compact>
+      <Space wrap :size="12" style="width: 100%; justify-content: space-between;">
+        <Space wrap :size="12">
           <Select :value="'name'" style="width: 120px;" :options="[{value:'name',label:'设备名称'},{value:'type',label:'设备类型'}]" />
-          <Select :value="'like'" style="width: 100px;" :options="[{value:'like',label:'包含'},{value:'eq',label:'等于'}]" />
-          <Input v-model:value="search" placeholder="请输入关键词" style="width: 180px;" />
-        </Space.Compact>
-        <Button><SearchOutlined /> 搜索</Button>
-        <Button @click="search = ''"><ReloadOutlined /> 重置</Button>
+          <Select :value="'include'" style="width: 100px;" :options="[{value:'include',label:'包含'},{value:'exclude',label:'不包含'}]" />
+          <Input v-model:value="search" placeholder="请输入关键字" style="width: 200px;" allowClear />
+          <Button type="primary"><SearchOutlined /> 搜索</Button>
+          <Button @click="search = ''"><ReloadOutlined /> 重置</Button>
+        </Space>
+        <Space wrap :size="8">
+          <Button type="primary"><PlusOutlined /> 新增</Button>
+          <Button><UploadOutlined /> 导入</Button>
+          <Button><DownloadOutlined /> 导出</Button>
+        </Space>
       </Space>
     </Card>
 
     <!-- Table -->
     <Card :body-style="{ padding: 0 }" style="border-radius: 0 0 8px 8px;">
-      <div style="padding: 8px 24px; border-bottom: 1px solid #f0f0f0; display: flex; gap: 8px;">
-        <Button size="small"><PlusOutlined /> 新增</Button>
-        <Button size="small"><UploadOutlined /> 导入</Button>
-        <Button size="small"><DownloadOutlined /> 导出</Button>
+      <div style="padding: 8px 24px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 13px; color: #8c8c8c;">共 {{ filteredDevices.length }} 台设备</span>
         <div style="flex: 1;" />
         <Space.Compact>
           <Button size="small" :type="viewMode==='list'?'primary':'default'" @click="viewMode='list'"><UnorderedListOutlined /></Button>
@@ -116,9 +119,8 @@ function statusText(s: string) { return s === 'online' ? '在线' : s === 'alert
       <Table
         :columns="columns"
         :data-source="filteredDevices"
-        :pagination="{ pageSize: 12, showTotal: (total:number) => `第 1 - ${total} 条 / 共 ${total} 条` }"
+        :pagination="{ pageSize: 12, pageSizeOptions: ['12','24','48','96'], showTotal: (total:number, range:[number, number]) => `第 ${range[0]} - ${range[1]} 条/总共 ${total} 条` }"
         row-key="id"
-        size="middle"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'status'">
@@ -131,12 +133,23 @@ function statusText(s: string) { return s === 'online' ? '在线' : s === 'alert
             <a style="color: #1677ff; cursor: pointer;">{{ record.name }}</a>
           </template>
           <template v-else-if="column.key === 'action'">
-            <Space :size="12">
-              <Tooltip title="编辑"><a class="act-icon" style="color: #1677ff;"><EditOutlined /></a></Tooltip>
-              <Tooltip title="复制"><a class="act-icon" style="color: #1677ff;"><CopyOutlined /></a></Tooltip>
-              <Tooltip title="下载"><a class="act-icon" style="color: #1677ff;"><DownloadOutlined /></a></Tooltip>
-              <Tooltip title="设置"><a class="act-icon" style="color: #1677ff;"><SettingOutlined /></a></Tooltip>
-              <Tooltip title="删除"><a class="act-icon act-icon-del" style="color: #1677ff;"><DeleteOutlined /></a></Tooltip>
+            <Space :size="16">
+              <j-permission-button type="link" style="padding:0" :tooltip="{ title: '编辑' }">
+                <template #icon><EditOutlined /></template>
+              </j-permission-button>
+              <j-permission-button type="link" style="padding:0" :tooltip="{ title: '复制' }">
+                <template #icon><CopyOutlined /></template>
+              </j-permission-button>
+              <j-permission-button type="link" style="padding:0" :tooltip="{ title: '下载' }">
+                <template #icon><DownloadOutlined /></template>
+              </j-permission-button>
+              <j-permission-button type="link" style="padding:0" :tooltip="{ title: '设置' }">
+                <template #icon><SettingOutlined /></template>
+              </j-permission-button>
+              <j-permission-button type="link" danger style="padding:0"
+                :tooltip="{ title: '删除' }" :popConfirm="{ title: '确认删除？' }">
+                <template #icon><DeleteOutlined /></template>
+              </j-permission-button>
             </Space>
           </template>
         </template>
@@ -148,10 +161,4 @@ function statusText(s: string) { return s === 'online' ? '在线' : s === 'alert
 <style scoped>
 .breadcrumb-link { color: #8c8c8c; cursor: pointer; }
 .breadcrumb-link:hover { color: #1677ff; }
-:deep(.ant-table-thead > tr > th),
-:deep(.ant-table-tbody > tr > td) {
-  padding: 8px 24px !important;
-}
-.act-icon:hover { color: #4096ff !important; }
-.act-icon-del:hover { color: #ff4d4f !important; }
 </style>

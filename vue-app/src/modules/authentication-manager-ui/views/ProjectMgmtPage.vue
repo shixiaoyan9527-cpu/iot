@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
-import { Tabs, Table, Button, Tag, Space, Typography, Input, Modal, Row, Col, Card, Tooltip } from 'ant-design-vue'
+import { Tabs, Table, Button, Tag, Space, Typography, Input, Modal, Row, Col, Card, Tooltip, Select, Radio } from 'ant-design-vue'
 import { PlusOutlined, DeleteOutlined, EditOutlined, CopyOutlined, CheckOutlined, ReloadOutlined, SafetyCertificateOutlined, SettingOutlined, KeyOutlined, DatabaseOutlined, RightOutlined, ExclamationCircleOutlined } from '@ant-design/icons-vue'
 import AuthEditModal from './components/AuthEditModal.vue'
 
@@ -70,6 +70,7 @@ const memberColumns = [
   { title: '账号', dataIndex: 'account', key: 'account' },
   { title: '邮箱', dataIndex: 'email', key: 'email' },
   { title: '手机号', dataIndex: 'phone', key: 'phone' },
+  { title: '角色', dataIndex: 'roleName', key: 'roleName', width: 120 },
   { title: '关联设备数', dataIndex: 'deviceCount', key: 'deviceCount' },
   { title: '最后访问时间', dataIndex: 'lastAccess', key: 'lastAccess' },
   { title: '操作', key: 'action' },
@@ -79,6 +80,78 @@ function onMemberDetail(m: any, tab?: string) {
   store.currentMember = m
   store.navigate('member-detail')
   router.push({ path: '/member-detail', query: tab ? { tab } : {} })
+}
+
+// 邀请成员
+const showInviteModal = ref(false)
+const inviteMethod = ref<'email' | 'phone' | 'username'>('email')
+const inviteKeyword = ref('')
+const inviteResult = ref<{ nickname: string; account: string; phone: string; email: string } | null>(null)
+const inviteRole = ref('')
+
+const inviteMethodOptions = [
+  { label: '邮箱', value: 'email' },
+  { label: '手机号', value: 'phone' },
+  { label: '用户名', value: 'username' },
+]
+
+// Mock 用户数据，用于查找匹配
+const mockUsers = [
+  { nickname: '张工', account: 'zhang.gong', phone: '138****1234', email: 'zhang.gong@iotplatform.com' },
+  { nickname: '李明', account: 'li.ming', phone: '139****5678', email: 'li.ming@iotplatform.com' },
+  { nickname: '王工程师', account: 'wang.engineer', phone: '137****9012', email: 'wang.eng@iotplatform.com' },
+  { nickname: '陈运维', account: 'chen.ops', phone: '135****3456', email: 'chen.ops@iotplatform.com' },
+  { nickname: '赵经理', account: 'zhao.manager', phone: '136****7890', email: 'zhao.mgr@iotplatform.com' },
+  { nickname: '孙磊', account: 'sun.lei', phone: '159****1234', email: 'sun.lei@iotplatform.com' },
+  { nickname: '周杰', account: 'zhou.jie', phone: '177****5678', email: 'zhou.jie@iotplatform.com' },
+]
+
+function searchUser() {
+  if (!inviteKeyword.value.trim()) return
+  const kw = inviteKeyword.value.trim()
+  let found: typeof mockUsers[0] | undefined
+  if (inviteMethod.value === 'email') {
+    found = mockUsers.find(u => u.email.includes(kw))
+  } else if (inviteMethod.value === 'phone') {
+    found = mockUsers.find(u => u.phone.includes(kw))
+  } else {
+    found = mockUsers.find(u => u.account.includes(kw))
+  }
+  inviteResult.value = found ?? null
+}
+
+function resetInvite() {
+  inviteMethod.value = 'email'
+  inviteKeyword.value = ''
+  inviteResult.value = null
+  inviteRole.value = ''
+}
+
+function handleInvite() {
+  if (!inviteResult.value || !inviteRole.value) return
+  // 找到选中的角色名称
+  const selectedRole = store.projectRoles.find(r => r.id === inviteRole.value)
+  // 将查找到的用户添加到成员列表
+  const u = inviteResult.value
+  const now = new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+  store.members.push({
+    id: String(Date.now()),
+    nickname: u.nickname,
+    account: u.account,
+    email: u.email,
+    phone: u.phone,
+    deviceCount: 0,
+    lastAccess: now,
+    editable: true,
+    roleId: inviteRole.value,
+    roleName: selectedRole?.name ?? '',
+  })
+  // 更新项目成员数
+  if (store.currentProject) {
+    store.updateProject({ memberCount: store.currentProject.memberCount + 1 })
+  }
+  showInviteModal.value = false
+  resetInvite()
 }
 </script>
 
@@ -171,7 +244,7 @@ function onMemberDetail(m: any, tab?: string) {
         <Typography.Text type="secondary">共 {{ members.length }} 名成员</Typography.Text>
         <Space>
           <Button @click="showTransferModal = true">移交项目</Button>
-          <Button type="primary"><PlusOutlined /> 邀请成员</Button>
+          <Button type="primary" @click="resetInvite(); showInviteModal = true"><PlusOutlined /> 邀请成员</Button>
         </Space>
       </div>
       <Table :columns="memberColumns" :data-source="members" row-key="id" size="middle">
@@ -245,6 +318,60 @@ function onMemberDetail(m: any, tab?: string) {
     </Card>
 
     <AuthEditModal v-model:open="showAuthModal" :form="editForm" :editing-id="editingAuthId" @submit="submitAuth" />
+
+    <!-- 邀请成员弹窗 -->
+    <Modal v-model:open="showInviteModal" title="邀请成员" :width="520" wrapClassName="invite-member-modal" @ok="handleInvite" @cancel="resetInvite(); showInviteModal = false" okText="保存" cancelText="取消" :okButtonProps="{ disabled: !inviteResult || !inviteRole }">
+      <Space direction="vertical" :size="16" style="width: 100%;">
+        <!-- 第一行：单选框选择查找方式 -->
+        <div>
+          <Typography.Text class="invite-form-label">查找方式</Typography.Text>
+          <Radio.Group v-model:value="inviteMethod" size="large" @change="inviteResult = null; inviteKeyword = ''">
+            <Radio v-for="m in inviteMethodOptions" :key="m.value" :value="m.value">{{ m.label }}</Radio>
+          </Radio.Group>
+        </div>
+        <!-- 第二行：输入框 + 查找按钮 -->
+        <div style="display: flex; gap: 12px;">
+          <Input v-model:value="inviteKeyword" size="large" :placeholder="inviteMethod === 'email' ? '请输入邮箱' : inviteMethod === 'phone' ? '请输入手机号' : '请输入用户名'" style="flex: 1;" @pressEnter="searchUser" />
+          <Button type="primary" size="large" @click="searchUser">查找</Button>
+        </div>
+        <!-- 第三行：用户信息展示 -->
+        <div v-if="inviteResult" style="background: #fafafa; border: 1px solid #f0f0f0; border-radius: 8px; padding: 16px;">
+          <Typography.Text type="secondary" style="font-size: 13px; display: block; margin-bottom: 8px;">用户信息</Typography.Text>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div>
+              <Typography.Text type="secondary" style="font-size: 12px;">昵称</Typography.Text>
+              <div style="font-size: 15px; font-weight: 500; color: #262626;">{{ inviteResult.nickname }}</div>
+            </div>
+            <div>
+              <Typography.Text type="secondary" style="font-size: 12px;">用户名</Typography.Text>
+              <div style="font-size: 15px; font-weight: 500; color: #262626;">{{ inviteResult.account }}</div>
+            </div>
+            <div>
+              <Typography.Text type="secondary" style="font-size: 12px;">手机号</Typography.Text>
+              <div style="font-size: 15px; font-weight: 500; color: #262626;">{{ inviteResult.phone }}</div>
+            </div>
+            <div>
+              <Typography.Text type="secondary" style="font-size: 12px;">邮箱</Typography.Text>
+              <div style="font-size: 15px; font-weight: 500; color: #262626;">{{ inviteResult.email }}</div>
+            </div>
+          </div>
+        </div>
+        <div v-else-if="inviteKeyword && !inviteResult" style="padding: 12px; color: #8c8c8c; text-align: center; background: #fafafa; border-radius: 8px;">
+          未找到匹配用户，请检查输入
+        </div>
+        <!-- 第四行：成员权限 -->
+        <div>
+          <Typography.Text class="invite-form-label">成员权限 <span style="color:#ff4d4f;">*</span></Typography.Text>
+          <Select
+            v-model:value="inviteRole"
+            size="large"
+            style="width: 100%;"
+            placeholder="请选择成员权限"
+            :options="store.projectRoles.map(r => ({ value: r.id, label: r.name }))"
+          />
+        </div>
+      </Space>
+    </Modal>
   </div>
 </template>
 
@@ -255,4 +382,26 @@ function onMemberDetail(m: any, tab?: string) {
 }
 .act-icon:hover { color: #4096ff !important; }
 .act-icon-del:hover { color: #ff4d4f !important; }
+
+/* 邀请成员弹窗字体 */
+:global(.invite-member-modal),
+:global(.invite-member-modal .ant-modal),
+:global(.invite-member-modal .ant-modal-title),
+:global(.invite-member-modal .ant-modal-content),
+:global(.invite-member-modal .ant-modal-body),
+:global(.invite-member-modal .ant-modal-footer),
+:global(.invite-member-modal .ant-typography),
+:global(.invite-member-modal .ant-input),
+:global(.invite-member-modal .ant-radio-button-wrapper),
+:global(.invite-member-modal .ant-btn) {
+  font-family: Inter, PingFang SC, Microsoft YaHei, sans-serif;
+}
+.invite-form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #262626;
+  font-family: Inter, PingFang SC, Microsoft YaHei, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+}
 </style>

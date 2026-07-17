@@ -11,7 +11,7 @@ const username = ref('admin')
 const password = ref('password')
 
 function handleLogin() {
-  store.login()
+  store.login(username.value)
   router.push('/projects')
 }
 </script>

@@ -3,35 +3,38 @@ import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import {
-  ApiOutlined, BellOutlined, GlobalOutlined, UserOutlined,
-  SearchOutlined, ReloadOutlined, PlusOutlined, EditOutlined,
+  ApiOutlined, GlobalOutlined, UserOutlined,
+  SearchOutlined, PlusOutlined, EditOutlined,
   DeleteOutlined, RightOutlined, SafetyCertificateOutlined, ClockCircleOutlined,
   DatabaseOutlined, SettingOutlined, LockOutlined, LayoutOutlined,
-  HddOutlined, MessageOutlined, SnippetsOutlined, FileImageOutlined,
-  UsergroupAddOutlined, DownOutlined, QrcodeOutlined, CheckOutlined,
+  HddOutlined, MessageOutlined, SnippetsOutlined,
+  UsergroupAddOutlined, DownOutlined, CheckOutlined,
   FileTextOutlined, LogoutOutlined, TeamOutlined, ExclamationCircleOutlined,
-  StopOutlined, CheckCircleOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons-vue'
-import { Button, Input, Table, Space, Typography, Row, Col, Card, Tag, Layout, Menu, MenuItem, Avatar, Badge, Modal, Select } from 'ant-design-vue'
+import { Button, Input, Table, Space, Typography, Row, Col, Card, Tag, Layout, Menu, MenuItem, Avatar, Badge, Modal, Select, Switch } from 'ant-design-vue'
 import AuthEditModal from './components/AuthEditModal.vue'
 import { SYSTEM_SIDEBAR } from '@/constants/sidebar'
 import { useClickOutside } from '@/hooks/useClickOutside'
+import UserTab from './system/UserTab.vue'
+import OrgTab from './system/OrgTab.vue'
+import RoleTab from './system/RoleTab.vue'
 import type { Tenant, TenantProject } from '@/types'
 
 // 图标映射：sidebar 中字符串 icon → 实际组件
 const ICON_MAP: Record<string, any> = {
   Settings: SettingOutlined, Users: UsergroupAddOutlined, Lock: LockOutlined,
-  Shield: SafetyCertificateOutlined, Layout: LayoutOutlined, HardDrive: HddOutlined,
-  MessageSquare: MessageOutlined, ScrollText: SnippetsOutlined, Image: FileImageOutlined,
-  Team: TeamOutlined,
+  Shield: SafetyCertificateOutlined, Layout: LayoutOutlined,
+  ScrollText: SnippetsOutlined, Team: TeamOutlined,
 }
 
 const router = useRouter()
 const store = useAppStore()
 const activeKey = ref('auth-mgmt')
+const rolePermissionActive = ref(false)
 
-// Auth management
-// 搜索：下拉字段 + 匹配方式 + 关键字
+// ==================== Auth management ====================
+// 搜索：使用 pro-search columns 配置驱动（搜索字段 + 匹配方式 + 关键字）
 const authSearchField = ref('projectName')
 const authSearchMode = ref<'include' | 'exclude'>('include')
 const authSearchKeyword = ref('')
@@ -45,6 +48,7 @@ const showAuthModal = ref(false)
 const editingAuthId = ref<string | null>(null)
 const editForm = ref({ projectName:'', projectKey:'', deployType:'local' as 'local'|'cloud', serverId:'', deviceLimit:'', smsTotal:'', authDate:'', endDate:'', licenseKey:'' })
 
+// 页面级过滤逻辑（保留现有业务逻辑，将来可迁移至后端查询）
 const filteredAuth = computed(() => {
   if (!authSearchKeyword.value.trim()) return store.authProjects
   return store.authProjects.filter(p => {
@@ -81,8 +85,7 @@ const authCols = [
   { title:'操作',key:'action',width:100 },
 ]
 
-// ---------- Tenant Management ----------
-// 搜索：下拉字段 + 匹配方式 + 关键字
+// ==================== Tenant Management ====================
 const tenantSearchField = ref('name')
 const tenantSearchMode = ref<'include' | 'exclude'>('include')
 const tenantSearchKeyword = ref('')
@@ -106,7 +109,6 @@ const deletingTenant = ref<Tenant | null>(null)
 // 可选管理员列表
 const adminOptions = ['张伟', '李明', '王芳', '赵强', '陈丽', '刘洋', '孙磊', '周杰']
 
-// 新建/编辑租户表单
 const tenantForm = ref({
   name: '', contactPerson: '', contactPhone: '', admin: '', adminPhone: '',
   status: 'enabled' as 'enabled' | 'disabled',
@@ -115,7 +117,6 @@ const tenantForm = ref({
   projectCount: 0, authorizedProjectCount: 0, projects: [] as TenantProject[],
 })
 
-// 顶部统计卡片数据
 const tenantStats = computed(() => {
   const totalTenants = store.tenants.length
   const totalUsers = store.tenants.reduce((s, t) => s + t.userCount, 0)
@@ -129,7 +130,6 @@ const tenantStats = computed(() => {
 const totalDevices = computed(() => store.tenants.reduce((s, t) => s + (t.deviceCount ?? 0), 0))
 const totalOnline = computed(() => store.tenants.reduce((s, t) => s + (t.onlineDeviceCount ?? 0), 0))
 
-// 搜索过滤
 const filteredTenants = computed(() => {
   if (!tenantSearchKeyword.value.trim()) return store.tenants
   return store.tenants.filter(t => {
@@ -195,7 +195,6 @@ function showProjects(t: any) {
   showProjectModal.value = true
 }
 
-// 租户列表表格列
 const tenantCols = [
   { title: '租户名称', dataIndex: 'name', key: 'name', width: 150 },
   { title: '租户ID', dataIndex: 'id', key: 'id', width: 160 },
@@ -211,7 +210,7 @@ const tenantCols = [
 
 const Sider = Layout.Sider; const Content = Layout.Content; const Header = Layout.Header
 
-// 语言 + 下拉面板（与 ProjectShell / ProjectsPage 一致）
+// ==================== 语言 + 下拉面板 ====================
 const lang = ref<'zh'|'en'>('zh')
 const showUserMenu = ref(false)
 const showLangMenu = ref(false)
@@ -228,13 +227,14 @@ watch(showQrMenu, v => { if (v) { showUserMenu.value = false; showLangMenu.value
 
 function doLogout() { store.logout(); router.push('/login') }
 
-// ---------- 统一的下拉样式 ----------
+// 统一的下拉样式
 const dropdownPanel = 'position: absolute; top: 100%; margin-top: 4px; right: 0; background: #fff; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.12); padding: 4px 0; z-index: 1050;'
 const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; display: flex; align-items: center; white-space: nowrap;'
 </script>
 
 <template>
   <Layout style="height: 100vh;">
+    <!-- ======= Header ======= -->
     <Header style="height: 56px; background: #fff; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; padding: 0 20px; z-index: 10; box-shadow: 0 1px 2px rgba(0,0,0,.03);">
       <div style="width: 240px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; border-right: 1px solid #f0f0f0; height: 100%;">
         <div style="width: 32px; height: 32px; background: #1677ff; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
@@ -299,7 +299,7 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
       </Sider>
       <Content style="background: #f0f2f5; overflow-y: auto;">
 
-        <!-- Auth Management -->
+        <!-- =============== Auth Management =============== -->
         <div v-if="activeKey === 'auth-mgmt'" style="padding: 16px 24px 24px;">
           <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
             <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">授权管理</span>
@@ -347,13 +347,13 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
             </Col>
           </Row>
 
-          <!-- Search Bar -->
+          <!-- Search Bar — JetLinks 对齐：默认 middle 尺寸、统一的搜索栏布局 -->
           <Card :body-style="{ padding: '12px 24px' }" style="border-radius: 8px 8px 0 0; border-bottom: none;">
             <Space wrap :size="12" style="width: 100%; justify-content: space-between;">
               <Space wrap :size="12">
-                <Select v-model:value="authSearchField" size="large" style="width: 140px;" :options="authSearchFields" />
-                <Select v-model:value="authSearchMode" size="large" style="width: 120px;" :options="[{ label: '包含', value: 'include' }, { label: '不包含', value: 'exclude' }]" />
-                <Input v-model:value="authSearchKeyword" size="large" placeholder="请输入关键字" style="width: 200px;" />
+                <Select v-model:value="authSearchField" style="width: 140px;" :options="authSearchFields" />
+                <Select v-model:value="authSearchMode" style="width: 120px;" :options="[{ label: '包含', value: 'include' }, { label: '不包含', value: 'exclude' }]" />
+                <Input v-model:value="authSearchKeyword" placeholder="请输入关键字" style="width: 200px;" />
                 <Button type="primary"><SearchOutlined /> 搜索</Button>
                 <Button @click="authSearchKeyword=''; authSearchField='projectName'; authSearchMode='include'"><ReloadOutlined /> 重置</Button>
               </Space>
@@ -363,7 +363,7 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
 
           <!-- Table -->
           <Card :body-style="{ padding: 0 }" style="border-radius: 0 0 8px 8px;">
-            <Table :columns="authCols" :data-source="filteredAuth" row-key="id" size="middle" :pagination="{ pageSize: 10, showTotal: (total:number) => '第 1 - ' + total + ' 条 / 共 ' + total + ' 条' }">
+            <Table :columns="authCols" :data-source="filteredAuth" row-key="id" :pagination="{ pageSize: 12, pageSizeOptions: ['12','24','48','96'], showTotal: (total:number, range:[number, number]) => `第 ${range[0]} - ${range[1]} 条/总共 ${total} 条` }">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'devices'">
                   <span style="color:#1677ff;font-weight:500;">{{ record.deviceUsed }}</span>
@@ -383,8 +383,13 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <Space :size="16">
-                    <a style="color:#bfbfbf;" class="act-icon" @click="handleEdit(record)"><EditOutlined /></a>
-                    <a style="color:#bfbfbf;" class="act-icon-del" @click="store.deleteAuthProject(record.id)"><DeleteOutlined /></a>
+                    <j-permission-button type="link" style="padding:0" :tooltip="{ title: '编辑' }" @click="handleEdit(record)">
+                      <template #icon><EditOutlined /></template>
+                    </j-permission-button>
+                    <j-permission-button type="link" danger style="padding:0" :tooltip="{ title: '删除' }"
+                      :popConfirm="{ title: '确认删除？', onConfirm: () => store.deleteAuthProject(record.id) }">
+                      <template #icon><DeleteOutlined /></template>
+                    </j-permission-button>
                   </Space>
                 </template>
               </template>
@@ -392,7 +397,7 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
           </Card>
         </div>
 
-        <!-- Tenant Management -->
+        <!-- =============== Tenant Management =============== -->
         <div v-if="activeKey === 'tenant-mgmt'" style="padding: 16px 24px 24px;">
           <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
             <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">租户管理</span>
@@ -438,40 +443,44 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
             </Col>
           </Row>
 
-          <!-- Search Bar -->
+          <!-- Search Bar — JetLinks 对齐 -->
           <Card :body-style="{ padding: '12px 24px' }" style="border-radius: 8px 8px 0 0; border-bottom: none;">
             <Space wrap :size="12" style="width: 100%; justify-content: space-between;">
               <Space wrap :size="12">
-              <Select v-model:value="tenantSearchField" size="large" style="width: 140px;" :options="tenantSearchFields" />
-              <Select v-model:value="tenantSearchMode" size="large" style="width: 120px;" :options="[{ label: '包含', value: 'include' }, { label: '不包含', value: 'exclude' }]" />
-              <Input v-model:value="tenantSearchKeyword" size="large" placeholder="请输入关键字" style="width: 200px;" />
-              <Button type="primary"><SearchOutlined /> 搜索</Button>
-              <Button @click="tenantSearchKeyword=''; tenantSearchField='name'; tenantSearchMode='include'"><ReloadOutlined /> 重置</Button>
-            </Space>
+                <Select v-model:value="tenantSearchField" style="width: 140px;" :options="tenantSearchFields" />
+                <Select v-model:value="tenantSearchMode" style="width: 120px;" :options="[{ label: '包含', value: 'include' }, { label: '不包含', value: 'exclude' }]" />
+                <Input v-model:value="tenantSearchKeyword" placeholder="请输入关键字" style="width: 200px;" />
+                <Button type="primary"><SearchOutlined /> 搜索</Button>
+                <Button @click="tenantSearchKeyword=''; tenantSearchField='name'; tenantSearchMode='include'"><ReloadOutlined /> 重置</Button>
+              </Space>
               <Button type="primary" @click="handleAddTenant"><PlusOutlined /> 新增租户</Button>
             </Space>
           </Card>
 
           <!-- Table -->
           <Card :body-style="{ padding: 0 }" style="border-radius: 0 0 8px 8px;">
-            <Table :columns="tenantCols" :data-source="filteredTenants" row-key="id" size="middle" :pagination="{ pageSize: 10, showTotal: (total:number) => '第 1 - ' + total + ' 条 / 共 ' + total + ' 条' }">
+            <Table :columns="tenantCols" :data-source="filteredTenants" row-key="id" :pagination="{ pageSize: 12, pageSizeOptions: ['12','24','48','96'], showTotal: (total:number, range:[number, number]) => `第 ${range[0]} - ${range[1]} 条/总共 ${total} 条` }">
               <template #bodyCell="{ column, record }">
                 <template v-if="column.key === 'projectCount'">
                   <a style="color:#1677ff;cursor:pointer;font-weight:500;" @click="showProjects(record)">{{ record.projectCount }} 个</a>
                 </template>
                 <template v-else-if="column.key === 'status'">
-                  <Tag :color="record.status === 'enabled' ? 'green' : 'error'">{{ record.status === 'enabled' ? '启用' : '禁用' }}</Tag>
+                  <Switch
+                    :checked="record.status === 'enabled'"
+                    checked-children="启用"
+                    un-checked-children="禁用"
+                    @change="(_checked: any) => store.toggleTenantStatus(record.id)"
+                  />
                 </template>
                 <template v-else-if="column.key === 'action'">
                   <Space :size="12">
-                    <a style="color:#bfbfbf;" class="act-icon" @click="handleEditTenant(record)"><EditOutlined /></a>
-                    <a
-                      :style="{ color: record.status === 'enabled' ? '#bfbfbf' : '#bfbfbf', fontSize: '14px' }"
-                      class="act-icon"
-                      @click="store.toggleTenantStatus(record.id)">
-                      {{ record.status === 'enabled' ? '禁用' : '启用' }}
-                    </a>
-                    <a style="color:#bfbfbf;" class="act-icon-del" @click="handleDeleteTenant(record)"><DeleteOutlined /></a>
+                    <j-permission-button type="link" style="padding:0" :tooltip="{ title: '编辑' }" @click="handleEditTenant(record)">
+                      <template #icon><EditOutlined /></template>
+                    </j-permission-button>
+                    <j-permission-button type="link" danger style="padding:0" :tooltip="{ title: '删除' }"
+                      :popConfirm="{ title: `确认删除租户「${record.name}」？`, onConfirm: () => handleDeleteTenant(record) }">
+                      <template #icon><DeleteOutlined /></template>
+                    </j-permission-button>
                   </Space>
                 </template>
               </template>
@@ -479,7 +488,31 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
           </Card>
         </div>
 
-        <!-- Placeholder for other pages -->
+        <!-- 用户管理 -->
+        <div v-if="activeKey === 'users'" style="padding: 16px 24px 24px;">
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
+            <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">用户管理</span>
+          </div>
+          <UserTab />
+        </div>
+
+        <!-- 组织管理 -->
+        <div v-if="activeKey === 'org'" style="padding: 16px 24px 24px; height: calc(100vh - 112px);">
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
+            <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">组织管理</span>
+          </div>
+          <OrgTab style="height: calc(100% - 40px);" />
+        </div>
+
+        <!-- 角色管理 -->
+        <div v-if="activeKey === 'roles'" style="padding: 16px 24px 24px; height: calc(100vh - 112px);">
+          <div v-if="!rolePermissionActive" style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
+            <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">角色管理</span>
+          </div>
+          <RoleTab style="height: calc(100% - 40px);" @permission-active="(v: boolean) => rolePermissionActive = v" />
+        </div>
+
+        <!-- Placeholder -->
         <div v-else style="padding: 32px; text-align: center; color: #8c8c8c; font-size: 16px;">
           {{ SYSTEM_SIDEBAR.find(s => s.key === activeKey)?.label }} 功能开发中
         </div>
@@ -488,45 +521,49 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
 
     <AuthEditModal v-model:open="showAuthModal" :form="editForm" :editing-id="editingAuthId" @submit="submitAuth" />
 
-    <!-- Tenant Edit Modal -->
-    <Modal v-model:open="showTenantModal" :title="editingTenantId ? '编辑租户' : '新增租户'" :width="600" wrapClassName="tenant-edit-modal" @ok="submitTenant" okText="确认" cancelText="取消">
+    <!-- 新增/编辑租户弹窗 -->
+    <Modal v-model:open="showTenantModal" :title="editingTenantId ? '编辑租户' : '新增租户'" :width="600"
+      :maskClosable="false" @ok="submitTenant" @cancel="showTenantModal = false"
+      okText="确认" cancelText="取消" destroyOnClose>
       <Space direction="vertical" :size="16" style="width: 100%;">
+        <div class="form-section-name">基本信息</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
           <div>
             <Typography.Text class="tenant-form-label">租户名称 <span style="color:#ff4d4f;">*</span></Typography.Text>
-            <Input v-model:value="tenantForm.name" class="tenant-form-control" size="large" placeholder="请输入租户名称" />
+            <Input v-model:value="tenantForm.name" class="tenant-form-control" placeholder="请输入租户名称" />
           </div>
           <div>
             <Typography.Text class="tenant-form-label">联系人 <span style="color:#ff4d4f;">*</span></Typography.Text>
-            <Input v-model:value="tenantForm.contactPerson" class="tenant-form-control" size="large" placeholder="请输入联系人" />
+            <Input v-model:value="tenantForm.contactPerson" class="tenant-form-control" placeholder="请输入联系人" />
           </div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
           <div>
             <Typography.Text class="tenant-form-label">联系电话 <span style="color:#ff4d4f;">*</span></Typography.Text>
-            <Input v-model:value="tenantForm.contactPhone" class="tenant-form-control" size="large" placeholder="请输入联系电话" />
+            <Input v-model:value="tenantForm.contactPhone" class="tenant-form-control" placeholder="请输入联系电话" />
           </div>
           <div>
             <Typography.Text class="tenant-form-label">管理员</Typography.Text>
-            <Select v-model:value="tenantForm.admin" class="tenant-form-control" size="large" style="width: 100%;" placeholder="请选择管理员">
+            <Select v-model:value="tenantForm.admin" class="tenant-form-control" style="width: 100%;" placeholder="请选择管理员">
               <Select.Option v-for="a in adminOptions" :key="a" :value="a">{{ a }}</Select.Option>
             </Select>
           </div>
         </div>
+        <div class="form-section-name">配置信息</div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
           <div>
             <Typography.Text class="tenant-form-label">用户数量</Typography.Text>
-            <Input v-model:value="tenantForm.userCount" class="tenant-form-control" size="large" disabled />
+            <Input v-model:value="tenantForm.userCount" class="tenant-form-control" disabled />
           </div>
           <div>
             <Typography.Text class="tenant-form-label">可创建项目数量</Typography.Text>
-            <Input v-model:value="tenantForm.maxProjects" class="tenant-form-control" size="large" type="number" placeholder="5" />
+            <Input v-model:value="tenantForm.maxProjects" class="tenant-form-control" type="number" placeholder="5" />
           </div>
         </div>
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
           <div>
             <Typography.Text class="tenant-form-label">状态</Typography.Text>
-            <Select v-model:value="tenantForm.status" class="tenant-form-control" size="large" style="width: 100%;">
+            <Select v-model:value="tenantForm.status" class="tenant-form-control" style="width: 100%;">
               <Select.Option value="enabled">启用</Select.Option>
               <Select.Option value="disabled">禁用</Select.Option>
             </Select>
@@ -536,14 +573,14 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
       </Space>
     </Modal>
 
-    <!-- Tenant Projects Modal -->
-    <Modal v-model:open="showProjectModal" :title="currentTenantName + ' - 项目列表'" :width="650" wrapClassName="tenant-project-modal" :footer="null">
+    <!-- 租户项目列表弹窗 -->
+    <Modal v-model:open="showProjectModal" :title="currentTenantName + ' - 项目列表'" :width="650" :footer="null">
       <Table :columns="[
         { title: '项目名称', dataIndex: 'name', key: 'name' },
         { title: '授权数量', key: 'devices', width: 180 },
         { title: '磁盘占用（MB）', dataIndex: 'diskUsage', key: 'diskUsage', width: 150 },
         { title: '授权到期时间', key: 'endDate', width: 140 },
-      ]" :data-source="currentTenantProjects" row-key="id" size="middle" :pagination="false">
+      ]" :data-source="currentTenantProjects" row-key="id" :pagination="false">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'devices'">
             <span style="color:#1677ff;font-weight:500;">{{ record.deviceCount }}</span>
@@ -560,8 +597,8 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
       </Table>
     </Modal>
 
-    <!-- Delete Confirmation Modal -->
-    <Modal v-model:open="showDeleteModal" :width="420" wrapClassName="tenant-delete-modal" @ok="confirmDeleteTenant" okText="确认删除" cancelText="取消">
+    <!-- 删除租户确认弹窗 -->
+    <Modal v-model:open="showDeleteModal" :width="420" @ok="confirmDeleteTenant" okText="确认删除" cancelText="取消">
       <template #title>
         <div style="display: flex; align-items: center; gap: 10px;">
           <ExclamationCircleOutlined style="color:#fa8c16;font-size:20px;" />
@@ -586,35 +623,29 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
 :deep(.ant-table-tbody > tr > td) {
   padding: 8px 24px !important;
 }
-.act-icon:hover { color: #1677ff !important; }
-.act-icon-del:hover { color: #ff4d4f !important; }
 
-/* 租户弹窗全局字体 */
-:global(.tenant-edit-modal),
-:global(.tenant-edit-modal .ant-modal),
-:global(.tenant-edit-modal .ant-modal-title),
-:global(.tenant-edit-modal .ant-modal-content),
-:global(.tenant-edit-modal .ant-modal-body),
-:global(.tenant-edit-modal .ant-modal-footer),
-:global(.tenant-edit-modal .ant-typography),
-:global(.tenant-edit-modal .ant-input),
-:global(.tenant-edit-modal .ant-select),
-:global(.tenant-edit-modal .ant-select-selector),
-:global(.tenant-project-modal),
-:global(.tenant-delete-modal) {
-  font-family: Inter, PingFang SC, Microsoft YaHei, sans-serif;
+.form-section-name {
+  margin-bottom: 10px;
+  font-size: 16px;
 }
+.form-section-name::before {
+  width: 2px;
+  background-color: #b8b8b8;
+  display: inline-block;
+  height: 13px;
+  margin-right: 3px;
+  content: '';
+}
+
 .tenant-form-label {
   display: block;
   margin-bottom: 6px;
   color: #262626;
-  font-family: Inter, PingFang SC, Microsoft YaHei, sans-serif;
   font-size: 15px;
   font-weight: 400;
 }
-.tenant-form-control,
-.tenant-form-control :deep(input),
-.tenant-form-control :deep(.ant-select-selector) {
-  font-family: Inter, PingFang SC, Microsoft YaHei, sans-serif;
+.tenant-form-control {
+  width: 100%;
 }
+:deep(.ant-table-thead > tr > th) { background: #fafafa; }
 </style>
