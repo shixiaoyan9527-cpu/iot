@@ -14,6 +14,7 @@ export interface Device {
   type: string; product: string; productId?: string; lastOnline: string
   description?: string; createTime?: string
   accessType?: string // 接入方式
+  location?: string  // 安装位置
 }
 
 // 产品实体
@@ -25,6 +26,16 @@ export interface Product {
   categoryId?: string; categoryName?: string
   deviceCount: number
   createTime: string
+}
+
+// 公共产品实体
+export interface PublicProduct {
+  id: string
+  name: string          // 产品名称
+  manufacturer: string  // 厂商
+  model: string         // 产品型号
+  productKey: string    // 产品Key
+  createTime: string    // 创建时间
 }
 
 // 固件实体
@@ -124,6 +135,44 @@ export interface AssetBinding {
   permission: string            // 权限
   accessType?: string           // 接入方式（设备用）
   status?: 0 | 1                // 设备在线状态
+}
+
+// 设备分组实体
+export interface DeviceGroup {
+  id: string
+  name: string           // 分组名称
+  deviceCount: number    // 设备数量
+  description: string    // 分组描述
+  createTime: string     // 创建时间
+}
+
+// 分组-设备绑定关系
+export interface GroupDeviceBinding {
+  id: string             // 绑定记录ID
+  groupId: string        // 分组ID
+  deviceId: string       // 设备ID
+}
+
+// 应用模块子菜单项
+export interface AppModuleChild {
+  id: string           // 子菜单唯一标识
+  name: string         // 子菜单名称
+  route: string        // 子菜单路由路径
+  icon?: string        // 子菜单图标（可选）
+}
+
+// 应用模块
+export interface AppModule {
+  id: string
+  name: string           // 应用名称
+  icon: string           // 应用图标（emoji）
+  description: string    // 应用描述
+  status: 'enabled' | 'not-added'  // 已启用 / 未添加（默认未添加）
+  route: string           // 路由路径（如 '/app-data-collect'）
+  version?: string       // 应用版本号
+  provider?: string      // 应用提供方
+  boundDevices?: string[]  // 已绑定的设备ID列表
+  children?: AppModuleChild[]  // 二级菜单列表（可选）
 }
 
 // 数据权限范围枚举

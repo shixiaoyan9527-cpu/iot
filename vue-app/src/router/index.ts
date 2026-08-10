@@ -7,11 +7,14 @@ import DevicesPage from '@/modules/device-manager-ui/views/DevicesPage.vue'
 import DeviceDetailPage from '@/modules/device-manager-ui/views/DeviceDetailPage.vue'
 import ProductPage from '@/modules/device-manager-ui/views/ProductPage.vue'
 import DashboardPage from '@/modules/device-manager-ui/views/DashboardPage.vue'
+import GroupPage from '@/modules/device-manager-ui/views/GroupPage.vue'
 import ProjectMgmtPage from '@/modules/authentication-manager-ui/views/ProjectMgmtPage.vue'
 import MemberDetailPage from '@/modules/authentication-manager-ui/views/MemberDetailPage.vue'
 import PersonalCenterPage from '@/modules/authentication-manager-ui/views/pages/PersonalCenterPage.vue'
 import ProjectSystemPage from '@/modules/authentication-manager-ui/views/system/ProjectSystemPage.vue'
 import PlaceholderPage from '@/layouts/PlaceholderPage.vue'
+import AppConfigPage from '@/modules/app-manager-ui/views/AppConfigPage.vue'
+import AppDetailPage from '@/modules/app-manager-ui/views/AppDetailPage.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -25,9 +28,11 @@ const routes = [
   { path: '/dashboard', name: 'dashboard', component: ProjectShell, children: [{ path: '', component: DashboardPage }] },
   { path: '/project-mgmt', name: 'project-mgmt', component: ProjectShell, children: [{ path: '', component: ProjectMgmtPage }] },
   { path: '/project-system', name: 'project-system', component: ProjectShell, children: [{ path: '', component: ProjectSystemPage }] },
+  { path: '/app-config', name: 'app-config', component: ProjectShell, children: [{ path: '', component: AppConfigPage }] },
+  { path: '/app-detail/:id', name: 'app-detail', component: ProjectShell, children: [{ path: '', component: AppDetailPage }] },
   { path: '/member-detail', name: 'member-detail', component: ProjectShell, children: [{ path: '', component: MemberDetailPage }] },
   // 侧边栏占位页面
-  { path: '/groups', name: 'groups', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备分组' } }] },
+  { path: '/groups', name: 'groups', component: ProjectShell, children: [{ path: '', component: GroupPage }] },
   { path: '/product-categories', name: 'product-categories', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '产品分类' } }] },
   { path: '/ops-dashboard', name: 'ops-dashboard', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '运维仪表盘' } }] },
   { path: '/access-gateway', name: 'access-gateway', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备接入网关' } }] },
@@ -42,6 +47,15 @@ const routes = [
   { path: '/alert-records', name: 'alert-records', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '告警记录' } }] },
   { path: '/notify-config', name: 'notify-config', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '通知配置' } }] },
   { path: '/scenes', name: 'scenes', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '场景联动' } }] },
+  // 应用模块占位页面（全部注册，启用后可直接跳转）
+  { path: '/app-device-monitor', name: 'app-device-monitor', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备监控' } }] },
+  { path: '/app-device-overview', name: 'app-device-overview', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备概览' } }] },
+  { path: '/app-device-manage', name: 'app-device-manage', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备管理' } }] },
+  { path: '/app-passenger-flow', name: 'app-passenger-flow', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '客流统计' } }] },
+  { path: '/app-energy-dashboard', name: 'app-energy-dashboard', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '能耗看板' } }] },
+  { path: '/app-energy-overview', name: 'app-energy-overview', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '电能概览' } }] },
+  { path: '/app-energy-stats', name: 'app-energy-stats', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '能耗统计' } }] },
+  { path: '/app-alarm-info', name: 'app-alarm-info', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '告警信息' } }] },
 ]
 
 const router = createRouter({

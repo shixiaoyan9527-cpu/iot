@@ -2,8 +2,8 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
-import { Tabs, Table, Button, Tag, Space, Typography, Input, Modal, Row, Col, Card, Tooltip, Select, Radio } from 'ant-design-vue'
-import { PlusOutlined, DeleteOutlined, EditOutlined, CopyOutlined, CheckOutlined, ReloadOutlined, SafetyCertificateOutlined, SettingOutlined, KeyOutlined, DatabaseOutlined, RightOutlined, ExclamationCircleOutlined } from '@ant-design/icons-vue'
+import { Tabs, Table, Button, Tag, Space, Typography, Input, Modal, Row, Col, Card, Tooltip, Select, Radio, Form, Badge } from 'ant-design-vue'
+import { PlusOutlined, DeleteOutlined, EditOutlined, CopyOutlined, CheckOutlined, ReloadOutlined, SafetyCertificateOutlined, SettingOutlined, KeyOutlined, DatabaseOutlined, RightOutlined, ExclamationCircleOutlined, SearchOutlined } from '@ant-design/icons-vue'
 import AuthEditModal from './components/AuthEditModal.vue'
 
 const router = useRouter()
@@ -81,6 +81,90 @@ function onMemberDetail(m: any, tab?: string) {
   store.navigate('member-detail')
   router.push({ path: '/member-detail', query: tab ? { tab } : {} })
 }
+
+// ============ 编辑成员弹窗 ============
+
+const showEditMemberModal = ref(false)
+const editMemberFormRef = ref()
+const editMemberData = ref({
+  id: '', nickname: '', account: '', email: '', phone: '', roleId: '', roleName: '',
+})
+
+function openEditMember(m: any) {
+  if (!m.editable) return
+  editMemberData.value = {
+    id: m.id, nickname: m.nickname, account: m.account,
+    email: m.email, phone: m.phone,
+    roleId: m.roleId || '', roleName: m.roleName || '',
+  }
+  showEditMemberModal.value = true
+}
+
+function submitEditMember() {
+  editMemberFormRef.value?.validate().then(() => {
+    if (!editMemberData.value.nickname.trim()) return message.warning('昵称不能为空')
+    // 更新角色名称
+    const selectedRole = store.projectRoles.find(r => r.id === editMemberData.value.roleId)
+    store.updateMember(editMemberData.value.id, {
+      nickname: editMemberData.value.nickname,
+      account: editMemberData.value.account,
+      email: editMemberData.value.email,
+      phone: editMemberData.value.phone,
+      roleId: editMemberData.value.roleId,
+      roleName: selectedRole?.name ?? '',
+    })
+    showEditMemberModal.value = false
+    message.success('编辑成功')
+  }).catch(() => {})
+}
+
+import { message } from 'ant-design-vue'
+
+// ============ 关联设备弹窗 ============
+
+const showDeviceModal = ref(false)
+const deviceModalMember = ref<any>(null)
+const deviceModalSearch = ref('')
+
+// 成员关联的设备列表（使用 store.devices 作为数据源）
+const memberDeviceList = computed(() => {
+  if (!deviceModalMember.value) return []
+  // Mock：根据成员的 deviceCount 取对应数量的设备
+  // 实际项目中应通过成员-设备绑定关系查询
+  const count = deviceModalMember.value.deviceCount || 0
+  return store.devices.slice(0, Math.min(count, store.devices.length))
+})
+
+// 搜索过滤后的设备
+const filteredMemberDevices = computed(() => {
+  let list = memberDeviceList.value
+  if (deviceModalSearch.value.trim()) {
+    const kw = deviceModalSearch.value.toLowerCase()
+    list = list.filter(d =>
+      d.name.toLowerCase().includes(kw) || d.product.toLowerCase().includes(kw)
+    )
+  }
+  return list
+})
+
+function openDeviceModal(m: any) {
+  deviceModalMember.value = m
+  deviceModalSearch.value = ''
+  showDeviceModal.value = true
+}
+
+// 设备状态样式
+function statusText(s: string) {
+  return s === 'online' ? '在线' : s === 'alert' ? '告警' : '离线'
+}
+
+const deviceModalColumns = [
+  { title: '设备名称', dataIndex: 'name', key: 'name', width: 180 },
+  { title: '所属产品', dataIndex: 'product', key: 'product', width: 160 },
+  { title: '设备类型', dataIndex: 'type', key: 'type', width: 100 },
+  { title: '状态', key: 'status', width: 90 },
+  { title: '最后上线', dataIndex: 'lastOnline', key: 'lastOnline', width: 170 },
+]
 
 // 邀请成员
 const showInviteModal = ref(false)
@@ -250,14 +334,14 @@ function handleInvite() {
       <Table :columns="memberColumns" :data-source="members" row-key="id" size="middle">
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'deviceCount'">
-            <a style="color: #1677ff; font-weight: 500; cursor: pointer;" @click="onMemberDetail(record, 'devices')">{{ record.deviceCount }}</a>
+            <a style="color: #1677ff; font-weight: 500; cursor: pointer;" @click="openDeviceModal(record)">{{ record.deviceCount }}</a>
           </template>
           <template v-else-if="column.key === 'action'">
             <Space :size="16">
               <Tooltip :title="record.editable ? '编辑' : '暂无权限'">
                 <a :style="{ color: record.editable ? '#1677ff' : '#d9d9d9', cursor: record.editable ? 'pointer' : 'not-allowed' }"
                    class="act-icon"
-                   @click="record.editable && onMemberDetail(record, 'settings')"><EditOutlined /></a>
+                   @click="openEditMember(record)"><EditOutlined /></a>
               </Tooltip>
               <Tooltip title="移除成员">
                 <a style="color: #bfbfbf;" class="act-icon-del" @click="confirmRemoveMember(record)"><DeleteOutlined /></a>
@@ -371,6 +455,68 @@ function handleInvite() {
           />
         </div>
       </Space>
+    </Modal>
+
+    <!-- 编辑成员弹窗 -->
+    <Modal v-model:open="showEditMemberModal" title="编辑成员" :width="520"
+      @ok="submitEditMember" @cancel="showEditMemberModal = false" okText="保存" cancelText="取消" destroyOnClose>
+      <Form ref="editMemberFormRef" :model="editMemberData" layout="vertical" style="margin-top: 12px;">
+        <Row :gutter="24">
+          <Col :span="12">
+            <Form.Item name="nickname" label="昵称" :rules="[{ required: true, message: '请输入昵称' }]">
+              <Input v-model:value="editMemberData.nickname" placeholder="请输入昵称" :maxlength="32" />
+            </Form.Item>
+          </Col>
+          <Col :span="12">
+            <Form.Item name="account" label="账号">
+              <Input v-model:value="editMemberData.account" placeholder="请输入账号" :maxlength="32" disabled />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Row :gutter="24">
+          <Col :span="12">
+            <Form.Item name="email" label="邮箱"
+              :rules="[{ pattern: /^\w+([-+.]\w+)*@\w+([-.]\w+)*\.\w+([-.]\w+)*$/, message: '请输入正确的邮箱格式', trigger: 'blur' }]">
+              <Input v-model:value="editMemberData.email" placeholder="请输入邮箱" />
+            </Form.Item>
+          </Col>
+          <Col :span="12">
+            <Form.Item name="phone" label="手机号"
+              :rules="[{ pattern: /^1[3456789]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }]">
+              <Input v-model:value="editMemberData.phone" placeholder="请输入手机号" />
+            </Form.Item>
+          </Col>
+        </Row>
+        <Form.Item name="roleId" label="成员权限">
+          <Select v-model:value="editMemberData.roleId" style="width: 100%;"
+            placeholder="请选择成员权限"
+            :options="store.projectRoles.map(r => ({ value: r.id, label: r.name }))" />
+        </Form.Item>
+      </Form>
+    </Modal>
+
+    <!-- 关联设备弹窗 -->
+    <Modal v-model:open="showDeviceModal" :title="`关联设备 - ${deviceModalMember?.nickname || ''}`" :width="800"
+      @cancel="showDeviceModal = false" :footer="null" destroyOnClose>
+      <div style="margin-bottom: 12px;">
+        <Input v-model:value="deviceModalSearch" placeholder="搜索设备名称或产品名称" allowClear>
+          <template #suffix><SearchOutlined style="color: #bfbfbf;" /></template>
+        </Input>
+      </div>
+      <Table
+        :columns="deviceModalColumns"
+        :data-source="filteredMemberDevices" row-key="id" size="middle"
+        :pagination="{ pageSize: 10, size: 'small', showTotal: (total: number) => '共 ' + total + ' 台设备' }">
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'name'">
+            <a style="color: #1677ff; font-weight: 500;">{{ record.name }}</a>
+          </template>
+          <template v-else-if="column.key === 'status'">
+            <Badge :status="record.status === 'online' ? 'success' : record.status === 'alert' ? 'warning' : 'error'"
+              :text="statusText(record.status)" />
+          </template>
+        </template>
+      </Table>
     </Modal>
   </div>
 </template>

@@ -42,11 +42,29 @@ const menuRouteMap: Record<string, string> = {
   'alert-records': '/alert-records',
   scenes: '/scenes',
   'project-mgmt': '/project-mgmt',
+  'app-config': '/app-config',
 }
 
 function onMenuClick({ key }: { key: string }) {
+  // 先检查静态映射
   const path = menuRouteMap[key]
-  if (path) router.push(path)
+  if (path) { router.push(path); return }
+  // 动态查找应用子菜单路由（key 格式为 "appchild-${childId}"）
+  if (key.startsWith('appchild-')) {
+    const childId = key.replace('appchild-', '')
+    for (const app of store.appModules) {
+      if (app.children) {
+        const child = app.children.find(c => c.id === childId)
+        if (child) { router.push(child.route); return }
+      }
+    }
+  }
+  // 动态查找应用模块路由（key 格式为 "app-${id}"）
+  if (key.startsWith('app-')) {
+    const appId = key.replace('app-', '')
+    const app = store.appModules.find(a => a.id === appId)
+    if (app) { router.push(app.route); return }
+  }
 }
 
 // 图标映射：sidebar 常量中字符串 → 实际 Ant Design 图标组件
@@ -69,11 +87,23 @@ const MENU_ICON_MAP: Record<string, any> = {
   Control: ControlOutlined,
   GitBranch: BranchesOutlined,
   SlidersHorizontal: ControlOutlined,
+  AppModule: AppstoreOutlined,
+  BarChart: ControlOutlined,  // 能耗统计图标（暂用 Control 映射）
 }
+
+// 应用模块 emoji 图标映射（用于侧边栏菜单显示模块 icon）
+const appModuleIconMap = computed<Record<string, string>>(() => {
+  const map: Record<string, string> = {}
+  for (const a of store.appModules) {
+    if (a.status === 'enabled') map[`app-${a.id}`] = a.icon
+  }
+  return map
+})
 
 // 项目级 tab 配置及路由映射
 const projectTabs = [
   { label: '物联网', routes: ['/devices', '/products', '/dashboard', '/device-detail', '/groups', '/product-categories', '/ops-dashboard', '/access-gateway', '/protocol-mgmt', '/network-components', '/certificate-mgmt', '/plugin-mgmt', '/notify-config', '/notify-template', '/alert-dashboard', '/alert-basic-config', '/alert-config', '/alert-records', '/scenes'] },
+  { label: '项目应用', routes: ['/app-config', '/app-detail', '/app-device-monitor', '/app-device-overview', '/app-device-manage', '/app-passenger-flow', '/app-energy-dashboard', '/app-energy-overview', '/app-energy-stats', '/app-alarm-info'] },
   { label: '系统管理', routes: ['/project-mgmt', '/project-system', '/member-detail'] },
   { label: '人工智能', routes: [] },
 ]
@@ -87,8 +117,76 @@ const activeTabKey = computed(() => {
   return '物联网'
 })
 
+// 根据激活 tab 动态切换侧边栏
+const currentSidebar = computed<SidebarEntry[]>(() => {
+  if (activeTabKey.value === '项目应用') {
+    // 固定项：应用配置
+    const fixedItem: SidebarEntry = { type: "item", icon: "Control", label: "应用配置", key: "app-config" }
+    // 已启用模块 → 有 children 时渲染为 SubMenu，无 children 时渲染为 MenuItem
+    const enabledItems: SidebarEntry[] = store.appModules
+      .filter(a => a.status === 'enabled')
+      .map(a => {
+        if (a.children && a.children.length > 0) {
+          return {
+            type: "group" as const,
+            icon: "AppModule",
+            label: a.name,
+            key: `app-${a.id}`,
+            children: a.children.map(c => ({
+              type: "item" as const,
+              icon: c.icon || "AppModule",
+              label: c.name,
+              key: `appchild-${c.id}`,
+            })),
+          }
+        }
+        return { type: "item" as const, icon: "AppModule", label: a.name, key: `app-${a.id}` }
+      })
+    return [fixedItem, ...enabledItems]
+  }
+  return DEVICE_SIDEBAR
+})
+
+// 根据激活 tab 动态设置默认选中菜单
+const defaultSelectedKeys = computed(() => {
+  if (activeTabKey.value === '项目应用') {
+    // 如果在 app-detail 页面，选中对应的应用模块菜单项
+    if (route.path.startsWith('/app-detail')) {
+      const appId = route.params.id as string
+      return [`app-${appId}`]
+    }
+    // 检查是否匹配某个应用子菜单路由
+    for (const app of store.appModules) {
+      if (app.children) {
+        const matchedChild = app.children.find(c => route.path.startsWith(c.route))
+        if (matchedChild) return [`appchild-${matchedChild.id}`]
+      }
+      // 检查是否匹配主路由
+      if (route.path.startsWith(app.route)) return [`app-${app.id}`]
+    }
+    return ['app-config']
+  }
+  return ['dashboard']
+})
+
+// 默认展开的 SubMenu（应用模块含子菜单时自动展开）
+const defaultOpenKeys = computed(() => {
+  if (activeTabKey.value === '项目应用') {
+    // 展开所有有子菜单的应用模块
+    const openKeys = ['app-config']
+    for (const app of store.appModules) {
+      if (app.status === 'enabled' && app.children && app.children.length > 0) {
+        openKeys.push(`app-${app.id}`)
+      }
+    }
+    return openKeys
+  }
+  return ['device-mgmt']
+})
+
 function handleTabClick(label: string) {
   if (label === '物联网') router.push('/devices')
+  else if (label === '项目应用') router.push('/app-config')
   else if (label === '系统管理') router.push('/project-system')
   else if (label === '人工智能') message.info('人工智能功能开发中')
 }
@@ -205,10 +303,17 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
             <div style="border-top: 1px solid #f0f0f0; padding: 10px 20px; cursor: pointer; color: #1677ff; font-size: 14px;" @click="router.push('/projects'); showSwitcher = false">所有项目</div>
           </div>
         </div>
-        <Menu mode="inline" :style="{ borderRight: 0 }" :inlineCollapsed="collapsed" :defaultSelectedKeys="['dashboard']" :defaultOpenKeys="['device-mgmt']" @click="onMenuClick">
-          <template v-for="entry in DEVICE_SIDEBAR" :key="entry.key">
+        <Menu mode="inline" :style="{ borderRight: 0 }" :inlineCollapsed="collapsed" :defaultSelectedKeys="defaultSelectedKeys" :defaultOpenKeys="defaultOpenKeys" @click="onMenuClick">
+          <template v-for="entry in currentSidebar" :key="entry.key">
             <MenuItem v-if="entry.type === 'item'" :key="entry.key">
-              <component :is="MENU_ICON_MAP[entry.icon]" />
+              <!-- 应用模块菜单项：显示对应 emoji 图标 -->
+              <template v-if="appModuleIconMap[entry.key]">
+                <span style="font-size: 16px;">{{ appModuleIconMap[entry.key] }}</span>
+              </template>
+              <!-- 其他菜单项：使用 MENU_ICON_MAP 图标组件 -->
+              <template v-else>
+                <component :is="MENU_ICON_MAP[entry.icon]" />
+              </template>
               <span>{{ entry.label }}</span>
             </MenuItem>
             <SubMenu v-else :key="entry.key" :title="entry.label">

@@ -10,7 +10,7 @@ import {
   HddOutlined, MessageOutlined, SnippetsOutlined,
   UsergroupAddOutlined, DownOutlined, CheckOutlined,
   FileTextOutlined, LogoutOutlined, TeamOutlined, ExclamationCircleOutlined,
-  ReloadOutlined,
+  ReloadOutlined, AppstoreOutlined,
 } from '@ant-design/icons-vue'
 import { Button, Input, Table, Space, Typography, Row, Col, Card, Tag, Layout, Menu, MenuItem, Avatar, Badge, Modal, Select, Switch } from 'ant-design-vue'
 import AuthEditModal from './components/AuthEditModal.vue'
@@ -19,6 +19,8 @@ import { useClickOutside } from '@/hooks/useClickOutside'
 import UserTab from './system/UserTab.vue'
 import OrgTab from './system/OrgTab.vue'
 import RoleTab from './system/RoleTab.vue'
+import PublicProductTab from './system/PublicProductTab.vue'
+import PublicProductDetail from './system/PublicProductDetail.vue'
 import type { Tenant, TenantProject } from '@/types'
 
 // 图标映射：sidebar 中字符串 icon → 实际组件
@@ -26,6 +28,7 @@ const ICON_MAP: Record<string, any> = {
   Settings: SettingOutlined, Users: UsergroupAddOutlined, Lock: LockOutlined,
   Shield: SafetyCertificateOutlined, Layout: LayoutOutlined,
   ScrollText: SnippetsOutlined, Team: TeamOutlined,
+  Appstore: AppstoreOutlined,
 }
 
 const router = useRouter()
@@ -243,9 +246,9 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
         <span style="font-size: 18px; font-weight: 700; color: #1677ff;">星纵物联AIOT平台</span>
       </div>
       <nav style="flex: 1; padding: 0 8px; display: flex; height: 100%;">
-        <a v-for="item in ['物联网','系统管理','人工智能']" :key="item"
+        <a v-for="item in ['物联网','项目应用','系统管理','人工智能']" :key="item"
           :style="{ padding: '0 20px', height: '100%', display: 'flex', alignItems: 'center', fontSize: 15, fontWeight: 500, borderBottom: item==='系统管理' ? '2px solid #1677ff' : '2px solid transparent', color: item==='系统管理' ? '#1677ff' : '#595959', cursor: 'pointer' }"
-          @click="item==='物联网' ? router.push('/projects') : null">{{ item }}</a>
+          @click="item==='物联网' ? router.push('/projects') : item==='项目应用' ? router.push('/app-config') : null">{{ item }}</a>
       </nav>
       <Space :size="24">
         <!-- 移动端 -->
@@ -510,6 +513,21 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
             <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">角色管理</span>
           </div>
           <RoleTab style="height: calc(100% - 40px);" @permission-active="(v: boolean) => rolePermissionActive = v" />
+        </div>
+
+        <!-- 公共产品 -->
+        <div v-if="activeKey === 'public-products'" style="padding: 16px 24px 24px;">
+          <!-- 列表页 -->
+          <template v-if="!store.currentPublicProduct">
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 20px;">
+              <span>系统管理</span><RightOutlined style="font-size: 12px;" /><span style="color: #262626;">公共产品</span>
+            </div>
+            <PublicProductTab />
+          </template>
+          <!-- 产品配置详情页 -->
+          <template v-else>
+            <PublicProductDetail />
+          </template>
         </div>
 
         <!-- Placeholder -->

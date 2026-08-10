@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { Project, Device, Member, AuthProject, DeployType, Tenant, Role, SystemUser, Department, RoleGroup, Product, Firmware, Position, AssetBinding } from '@/types'
-import { INITIAL_PROJECTS, MOCK_AUTH_PROJECTS, MOCK_DEVICES, MOCK_MEMBERS, MOCK_TENANTS, MOCK_ROLES, MOCK_SYSTEM_USERS, MOCK_DEPARTMENTS, MOCK_PRODUCTS, MOCK_FIRMWARES, MOCK_POSITIONS, MOCK_ORG_ASSETS } from '@/data/projects'
+import type { Project, Device, Member, AuthProject, DeployType, Tenant, Role, SystemUser, Department, RoleGroup, Product, Firmware, Position, AssetBinding, DeviceGroup, GroupDeviceBinding, AppModule, PublicProduct } from '@/types'
+import { INITIAL_PROJECTS, MOCK_AUTH_PROJECTS, MOCK_DEVICES, MOCK_MEMBERS, MOCK_TENANTS, MOCK_ROLES, MOCK_SYSTEM_USERS, MOCK_DEPARTMENTS, MOCK_PRODUCTS, MOCK_FIRMWARES, MOCK_POSITIONS, MOCK_ORG_ASSETS, MOCK_DEVICE_GROUPS, MOCK_GROUP_DEVICE_BINDINGS, MOCK_APP_MODULES, MOCK_PUBLIC_PRODUCTS } from '@/data/projects'
 import { genKey, generateLicenseKey } from '@/utils'
 
 export const useAppStore = defineStore('app', () => {
@@ -205,6 +205,45 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // 公共产品管理
+  const publicProducts = ref<PublicProduct[]>([...MOCK_PUBLIC_PRODUCTS])
+  const currentPublicProduct = ref<PublicProduct | null>(null)
+
+  function addPublicProduct(data: Partial<PublicProduct>) {
+    const now = new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+    publicProducts.value.push({
+      id: String(Date.now()),
+      name: data.name || '',
+      manufacturer: data.manufacturer || '',
+      model: data.model || '',
+      productKey: data.productKey || genKey().replace('PR_', 'PP_'),
+      createTime: now,
+    })
+  }
+
+  function editPublicProduct(id: string, data: Partial<PublicProduct>) {
+    const idx = publicProducts.value.findIndex(p => p.id === id)
+    if (idx >= 0) {
+      publicProducts.value[idx] = { ...publicProducts.value[idx], ...data }
+    }
+  }
+
+  function deletePublicProduct(id: string) {
+    publicProducts.value = publicProducts.value.filter(p => p.id !== id)
+  }
+
+  function batchDeletePublicProducts(ids: string[]) {
+    publicProducts.value = publicProducts.value.filter(p => !ids.includes(p.id))
+  }
+
+  function enterPublicProduct(p: PublicProduct) {
+    currentPublicProduct.value = p
+  }
+
+  function exitPublicProduct() {
+    currentPublicProduct.value = null
+  }
+
   // 固件管理
   const firmwares = ref<Firmware[]>([...MOCK_FIRMWARES])
 
@@ -232,6 +271,119 @@ export const useAppStore = defineStore('app', () => {
 
   function deleteFirmware(id: string) {
     firmwares.value = firmwares.value.filter(f => f.id !== id)
+  }
+
+  // 设备分组管理
+  const deviceGroups = ref<DeviceGroup[]>([...MOCK_DEVICE_GROUPS])
+
+  function addDeviceGroup(data: Partial<DeviceGroup>) {
+    const now = new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
+    deviceGroups.value.push({
+      id: String(Date.now()),
+      name: data.name || '',
+      deviceCount: 0,
+      description: data.description || '',
+      createTime: now,
+    })
+  }
+
+  function editDeviceGroup(id: string, data: Partial<DeviceGroup>) {
+    const idx = deviceGroups.value.findIndex(g => g.id === id)
+    if (idx >= 0) {
+      deviceGroups.value[idx] = { ...deviceGroups.value[idx], ...data }
+    }
+  }
+
+  function deleteDeviceGroup(id: string) {
+    deviceGroups.value = deviceGroups.value.filter(g => g.id !== id)
+    // 同时删除该分组下所有设备绑定关系
+    groupDeviceBindings.value = groupDeviceBindings.value.filter(b => b.groupId !== id)
+  }
+
+  // 设备列表（供分组页面右侧使用）
+  const devices = ref<Device[]>([...MOCK_DEVICES])
+
+  // 分组-设备绑定关系
+  const groupDeviceBindings = ref<GroupDeviceBinding[]>([...MOCK_GROUP_DEVICE_BINDINGS])
+
+  // 将设备绑定到分组
+  function bindDeviceToGroup(groupId: string, deviceId: string) {
+    // 防止重复绑定
+    if (groupDeviceBindings.value.some(b => b.groupId === groupId && b.deviceId === deviceId)) return
+    groupDeviceBindings.value.push({
+      id: String(Date.now()) + '_' + groupId + '_' + deviceId,
+      groupId,
+      deviceId,
+    })
+    // 更新分组设备数量
+    const group = deviceGroups.value.find(g => g.id === groupId)
+    if (group) {
+      group.deviceCount = groupDeviceBindings.value.filter(b => b.groupId === groupId).length
+    }
+  }
+
+  // 将设备从分组解绑（删除绑定关系）
+  function unbindDeviceFromGroup(groupId: string, deviceId: string) {
+    groupDeviceBindings.value = groupDeviceBindings.value.filter(b => !(b.groupId === groupId && b.deviceId === deviceId))
+    // 更新分组设备数量
+    const group = deviceGroups.value.find(g => g.id === groupId)
+    if (group) {
+      group.deviceCount = groupDeviceBindings.value.filter(b => b.groupId === groupId).length
+    }
+  }
+
+  // 应用模块管理
+  const appModules = ref<AppModule[]>([...MOCK_APP_MODULES])
+
+  function addAppModule(data: Partial<AppModule>) {
+    appModules.value.push({
+      id: String(Date.now()),
+      name: data.name || '',
+      icon: data.icon || '📦',
+      description: data.description || '',
+      status: data.status || 'not-added',
+      route: data.route || `/app-${String(Date.now())}`,
+      version: data.version,
+      provider: data.provider,
+      children: data.children,
+    })
+  }
+
+  function enableAppModule(id: string) {
+    const app = appModules.value.find(a => a.id === id)
+    if (app) app.status = 'enabled'
+  }
+
+  function disableAppModule(id: string) {
+    const app = appModules.value.find(a => a.id === id)
+    if (app) app.status = 'not-added'
+  }
+
+  function removeAppModule(id: string) {
+    appModules.value = appModules.value.filter(a => a.id !== id)
+  }
+
+  function editAppModule(id: string, data: Partial<AppModule>) {
+    const idx = appModules.value.findIndex(a => a.id === id)
+    if (idx >= 0) {
+      appModules.value[idx] = { ...appModules.value[idx], ...data }
+    }
+  }
+
+  // 应用-设备绑定
+  function bindDeviceToApp(appId: string, deviceId: string) {
+    const app = appModules.value.find(a => a.id === appId)
+    if (app) {
+      if (!app.boundDevices) app.boundDevices = []
+      if (!app.boundDevices.includes(deviceId)) app.boundDevices.push(deviceId)
+    }
+  }
+
+  function unbindDeviceFromApp(appId: string, deviceId: string) {
+    const app = appModules.value.find(a => a.id === appId)
+    if (app && app.boundDevices) {
+      app.boundDevices = app.boundDevices.filter(d => d !== deviceId)
+    }
   }
 
   function addTenant(data: Omit<Tenant, 'id' | 'createdAt'>) {
@@ -343,7 +495,10 @@ export const useAppStore = defineStore('app', () => {
     view, projects, currentProject, currentMember, members, authProjects, tenants, roles, projectRoles,
     systemUsers, userTypeOptions, departments, roleGroups,
     currentUser, isSuperAdmin,
-    products, firmwares, positions, orgAssets,
+    products, firmwares, positions, orgAssets, deviceGroups, devices, groupDeviceBindings,
+    publicProducts, addPublicProduct, editPublicProduct, deletePublicProduct, batchDeletePublicProducts,
+    currentPublicProduct, enterPublicProduct, exitPublicProduct,
+    appModules, addAppModule, enableAppModule, disableAppModule, removeAppModule, editAppModule, bindDeviceToApp, unbindDeviceFromApp,
     login, logout, navigate, enterProject, manageProject,
     createProject, updateProject, removeProject,
     addAuthProject, editAuthProject, deleteAuthProject,
@@ -354,6 +509,8 @@ export const useAppStore = defineStore('app', () => {
     addRoleGroup, saveRoleGroup, deleteRoleGroup,
     addProduct, editProduct, deleteProduct, toggleProductStatus,
     addFirmware, editFirmware, deleteFirmware,
+    addDeviceGroup, editDeviceGroup, deleteDeviceGroup,
+    bindDeviceToGroup, unbindDeviceFromGroup,
     addPosition, editPosition, deletePosition,
     addAssetBinding, deleteAssetBinding,
   }

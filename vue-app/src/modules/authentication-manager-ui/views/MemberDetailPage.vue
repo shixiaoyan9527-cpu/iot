@@ -1,22 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { ref, computed, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
-import { Tabs, Table, Button, Input, Typography, Space, Card, Modal, message } from 'ant-design-vue'
-import { RightOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons-vue'
+import { Button, Input, Typography, Space, Card, Modal, message } from 'ant-design-vue'
+import { RightOutlined } from '@ant-design/icons-vue'
 
 const router = useRouter()
-const route = useRoute()
 const store = useAppStore()
 const member = computed(() => store.currentMember!)
 const project = computed(() => store.currentProject!)
 
-const activeTab = ref<'devices'|'settings'>('devices')
-onMounted(() => {
-  if (route.query.tab === 'settings') activeTab.value = 'settings'
-})
-
-// 设置 Tab 表单模型：进入页面/切换成员时用当前成员数据初始化
+// 设置表单：进入页面时用当前成员数据初始化
 const settingsForm = ref({ nickname: '', account: '', email: '', phone: '' })
 function resetSettingsForm() {
   const m = store.currentMember
@@ -39,46 +33,13 @@ function saveSettings() {
   message.success('保存成功')
 }
 
-const search = ref('')
-const currentPage = ref(1)
-const pageSize = ref(10)
-
 function goBack() {
   store.currentMember = null
   router.push('/project-mgmt')
 }
 
-const allDevices = ref([
-  { id: "d1", name: "温度传感器-01", status: "online", type: "传感器", product: "TMP-3000", lastOnline: "2025-06-22 16:30:00", linkedAt: "2025-03-15 10:00:00" },
-  { id: "d2", name: "振动检测仪-03", status: "online", type: "检测仪", product: "VIB-200X", lastOnline: "2025-06-22 16:28:00", linkedAt: "2025-04-20 14:30:00" },
-  { id: "d5", name: "流量计-02", status: "online", type: "传感器", product: "FLW-80A", lastOnline: "2025-06-22 16:31:00", linkedAt: "2025-05-10 09:00:00" },
-  { id: "d6", name: "CO2检测仪-05", status: "online", type: "检测仪", product: "CO2-X1", lastOnline: "2025-06-22 16:25:00", linkedAt: "2025-02-28 11:15:00" },
-  { id: "d8", name: "门禁控制器-04", status: "online", type: "控制器", product: "ACC-100", lastOnline: "2025-06-22 16:29:00", linkedAt: "2025-06-01 08:30:00" },
-  { id: "d9", name: "摄像头-09", status: "online", type: "视频", product: "CAM-4K", lastOnline: "2025-06-22 16:32:00", linkedAt: "2025-04-05 16:00:00" },
-  { id: "d3", name: "压力表-07", status: "offline", type: "传感器", product: "PRS-100", lastOnline: "2025-06-21 08:14:00", linkedAt: "2025-03-20 13:00:00" },
-  { id: "d4", name: "电能表-12", status: "alert", type: "计量仪", product: "ELM-500", lastOnline: "2025-06-22 15:00:00", linkedAt: "2025-01-15 10:30:00" },
-  { id: "d7", name: "烟雾报警器-11", status: "offline", type: "报警器", product: "SMK-V2", lastOnline: "2025-06-20 22:10:00", linkedAt: "2025-05-22 09:45:00" },
-  { id: "d10", name: "水位传感器-06", status: "alert", type: "传感器", product: "WLV-50", lastOnline: "2025-06-22 14:55:00", linkedAt: "2025-02-10 14:00:00" },
-  { id: "d11", name: "湿度计-08", status: "online", type: "传感器", product: "HUM-30", lastOnline: "2025-06-22 16:27:00", linkedAt: "2025-06-10 07:30:00" },
-  { id: "d12", name: "智能网关-01", status: "online", type: "网关", product: "GW-Pro", lastOnline: "2025-06-22 16:33:00", linkedAt: "2025-03-01 12:00:00" },
-])
-
-const filteredDevices = computed(() => {
-  const list = allDevices.value.filter(d => d.name.includes(search.value))
-  return list.slice((currentPage.value - 1) * pageSize.value, currentPage.value * pageSize.value)
-})
-const totalDevices = computed(() => allDevices.value.filter(d => d.name.includes(search.value)).length)
-
-const deviceColumns = [
-  { title: '设备名称', dataIndex: 'name', key: 'name', width: 180 },
-  { title: '设备类型', dataIndex: 'type', key: 'type', width: 120 },
-  { title: '设备活跃时间', dataIndex: 'lastOnline', key: 'lastOnline', width: 180 },
-  { title: '关联时间', dataIndex: 'linkedAt', key: 'linkedAt', width: 180 },
-]
-
 const showRemoveMemberModal = ref(false)
 function doRemoveMember() {
-  // 通过 store 移除成员，返回项目设置页后列表同步刷新
   if (store.currentMember) store.removeMember(store.currentMember.id)
   showRemoveMemberModal.value = false
   router.push('/project-mgmt')
@@ -87,7 +48,7 @@ function doRemoveMember() {
 
 <template>
   <div style="padding: 16px 24px 24px;">
-    <!-- 顶部模块（白色背景，独立于内容卡片） -->
+    <!-- 顶部模块 -->
     <div style="background: #fff; margin: -16px -24px 16px; padding: 16px 24px 24px; border-bottom: 1px solid #f0f0f0;">
       <div style="display: flex; align-items: center; gap: 6px; font-size: 15px; color: #8c8c8c; margin-bottom: 16px;">
         <span>物联网</span><RightOutlined style="font-size: 12px;" />
@@ -101,47 +62,10 @@ function doRemoveMember() {
         <Typography.Title :level="3" style="margin: 0;">{{ member?.nickname }}</Typography.Title>
       </div>
       <Typography.Text type="secondary" style="display: block;">用户ID: {{ member?.id?.replace('m', 'user-') }}</Typography.Text>
-
-      <Tabs v-model:activeKey="activeTab" style="margin-top: 8px; margin-bottom: -24px;">
-        <Tabs.TabPane key="devices" tab="关联设备" />
-        <Tabs.TabPane key="settings" tab="设置" />
-      </Tabs>
     </div>
 
-    <!-- 关联设备 Tab -->
-    <div v-if="activeTab === 'devices'" style="margin-top: 8px;">
-      <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
-        <Input v-model:value="search" placeholder="搜索设备名称" style="width: 220px;">
-          <template #prefix><SearchOutlined /></template>
-        </Input>
-        <Button @click="search = ''"><ReloadOutlined /> 刷新</Button>
-      </div>
-      <Card :body-style="{ padding: 0 }">
-        <Table
-          :columns="deviceColumns"
-          :data-source="filteredDevices"
-          row-key="id"
-          size="middle"
-          :pagination="{
-            current: currentPage,
-            pageSize: pageSize,
-            total: totalDevices,
-            showTotal: (total: number) => `共 ${total} 条`,
-            showSizeChanger: false,
-            onChange: (p: number) => currentPage = p,
-          }"
-        >
-          <template #bodyCell="{ column, record }: { column: any; record: any }">
-            <template v-if="column.key === 'name'">
-              <a style="color: #1677ff; cursor: pointer;">{{ record.name }}</a>
-            </template>
-          </template>
-        </Table>
-      </Card>
-    </div>
-
-    <!-- 设置 Tab -->
-    <Card v-if="activeTab === 'settings'" :body-style="{ padding: '24px' }" style="max-width: 480px;">
+    <!-- 设置内容（直接展示，无 Tab 切换） -->
+    <Card :body-style="{ padding: '24px' }" style="max-width: 480px;">
       <Space direction="vertical" :size="16" style="width: 100%;">
         <div v-for="row in [{label:'昵称',key:'nickname'},{label:'账号',key:'account'},{label:'邮箱',key:'email'},{label:'手机号',key:'phone'}]" :key="row.key" style="display: flex; align-items: center; gap: 16px;">
           <span style="width: 72px; text-align: right; font-weight: 500;">{{ row.label }}</span>
@@ -154,7 +78,7 @@ function doRemoveMember() {
       </Space>
     </Card>
 
-    <!-- Modals -->
+    <!-- 移除成员确认弹窗 -->
     <Modal v-model:open="showRemoveMemberModal" title="移除成员" :width="400" @ok="doRemoveMember" @cancel="showRemoveMemberModal = false" okText="确认移除" cancelText="取消">
       <p>确定要移除成员 <b>{{ member?.nickname }}</b> 吗？</p>
     </Modal>
@@ -164,8 +88,4 @@ function doRemoveMember() {
 <style scoped>
 .breadcrumb-link { color: #8c8c8c; cursor: pointer; }
 .breadcrumb-link:hover { color: #1677ff; }
-:deep(.ant-table-thead > tr > th),
-:deep(.ant-table-tbody > tr > td) {
-  padding: 8px 24px !important;
-}
 </style>

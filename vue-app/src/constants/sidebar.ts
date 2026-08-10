@@ -43,6 +43,7 @@ export const SYSTEM_SIDEBAR = [
   { icon: "ScrollText", label: "日志管理", key: "logs" },
   { icon: "Team", label: "租户管理", key: "tenant-mgmt" },
   { icon: "Shield", label: "授权管理", key: "auth-mgmt" },
+  { icon: "Appstore", label: "公共产品", key: "public-products" },
 ]
 
 // 项目级系统管理侧边栏（排除全局专属菜单：基础配置、租户管理、授权管理）

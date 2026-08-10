@@ -1,4 +1,4 @@
-import type { Project, Device, Member, AuthProject, Tenant, Role, SystemUser, Department, RoleGroup, Product, Firmware, Position, AssetBinding } from '@/types'
+import type { Project, Device, Member, AuthProject, Tenant, Role, SystemUser, Department, RoleGroup, Product, Firmware, Position, AssetBinding, DeviceGroup, GroupDeviceBinding, AppModule, PublicProduct } from '@/types'
 
 export const INITIAL_PROJECTS: Project[] = [
   { id: "1", name: "别墅智控", description: "别墅全屋智能设备监控与自动化控制系统", key: "PR_tCQmULaA3Z", deviceCount: 36, memberCount: 2, onlineCount: 34, createdAt: "2024-03-15 09:30:00", updatedAt: "2025-06-20 14:22:00", owned: true },
@@ -9,18 +9,33 @@ export const INITIAL_PROJECTS: Project[] = [
 ]
 
 export const MOCK_DEVICES: Device[] = [
-  { id: "d1", name: "温度传感器-01", status: "online", type: "传感器", product: "TMP-3000", lastOnline: "2025-06-22 16:30:00" },
-  { id: "d2", name: "振动检测仪-03", status: "online", type: "检测仪", product: "VIB-200X", lastOnline: "2025-06-22 16:28:00" },
-  { id: "d3", name: "压力表-07", status: "offline", type: "传感器", product: "PRS-100", lastOnline: "2025-06-21 08:14:00" },
-  { id: "d4", name: "电能表-12", status: "alert", type: "计量仪", product: "ELM-500", lastOnline: "2025-06-22 15:00:00" },
-  { id: "d5", name: "流量计-02", status: "online", type: "传感器", product: "FLW-80A", lastOnline: "2025-06-22 16:31:00" },
-  { id: "d6", name: "CO2检测仪-05", status: "online", type: "检测仪", product: "CO2-X1", lastOnline: "2025-06-22 16:25:00" },
-  { id: "d7", name: "烟雾报警器-11", status: "offline", type: "报警器", product: "SMK-V2", lastOnline: "2025-06-20 22:10:00" },
-  { id: "d8", name: "门禁控制器-04", status: "online", type: "控制器", product: "ACC-100", lastOnline: "2025-06-22 16:29:00" },
-  { id: "d9", name: "摄像头-09", status: "online", type: "视频", product: "CAM-4K", lastOnline: "2025-06-22 16:32:00" },
-  { id: "d10", name: "水位传感器-06", status: "alert", type: "传感器", product: "WLV-50", lastOnline: "2025-06-22 14:55:00" },
-  { id: "d11", name: "湿度计-08", status: "online", type: "传感器", product: "HUM-30", lastOnline: "2025-06-22 16:27:00" },
-  { id: "d12", name: "智能网关-01", status: "online", type: "网关", product: "GW-Pro", lastOnline: "2025-06-22 16:33:00" },
+  { id: "d1", name: "温度传感器-01", status: "online", type: "传感器", product: "TMP-3000", lastOnline: "2025-06-22 16:30:00", location: "A栋3层机房" },
+  { id: "d2", name: "振动检测仪-03", status: "online", type: "检测仪", product: "VIB-200X", lastOnline: "2025-06-22 16:28:00", location: "B栋1层生产线" },
+  { id: "d3", name: "压力表-07", status: "offline", type: "传感器", product: "PRS-100", lastOnline: "2025-06-21 08:14:00", location: "C栋2层管道间" },
+  { id: "d4", name: "电能表-12", status: "alert", type: "计量仪", product: "ELM-500", lastOnline: "2025-06-22 15:00:00", location: "配电室A" },
+  { id: "d5", name: "流量计-02", status: "online", type: "传感器", product: "FLW-80A", lastOnline: "2025-06-22 16:31:00", location: "供水站1号" },
+  { id: "d6", name: "CO2检测仪-05", status: "online", type: "检测仪", product: "CO2-X1", lastOnline: "2025-06-22 16:25:00", location: "D栋地下车库" },
+  { id: "d7", name: "烟雾报警器-11", status: "offline", type: "报警器", product: "SMK-V2", lastOnline: "2025-06-20 22:10:00", location: "E栋走廊" },
+  { id: "d8", name: "门禁控制器-04", status: "online", type: "控制器", product: "ACC-100", lastOnline: "2025-06-22 16:29:00", location: "主入口大门" },
+  { id: "d9", name: "摄像头-09", status: "online", type: "视频", product: "CAM-4K", lastOnline: "2025-06-22 16:32:00", location: "园区东门" },
+  { id: "d10", name: "水位传感器-06", status: "alert", type: "传感器", product: "WLV-50", lastOnline: "2025-06-22 14:55:00", location: "蓄水池B区" },
+  { id: "d11", name: "湿度计-08", status: "online", type: "传感器", product: "HUM-30", lastOnline: "2025-06-22 16:27:00", location: "A栋3层仓库" },
+  { id: "d12", name: "智能网关-01", status: "online", type: "网关", product: "GW-Pro", lastOnline: "2025-06-22 16:33:00", location: "中控室" },
+]
+
+// 分组-设备绑定关系（设备归属分组的映射）
+export const MOCK_GROUP_DEVICE_BINDINGS: GroupDeviceBinding[] = [
+  { id: "gdb1", groupId: "grp1", deviceId: "d1" },   // 温度传感器组 → 温度传感器-01
+  { id: "gdb2", groupId: "grp1", deviceId: "d3" },   // 温度传感器组 → 压力表-07
+  { id: "gdb3", groupId: "grp1", deviceId: "d5" },   // 温度传感器组 → 流量计-02
+  { id: "gdb4", groupId: "grp2", deviceId: "d2" },   // 振动检测组 → 振动检测仪-03
+  { id: "gdb5", groupId: "grp2", deviceId: "d6" },   // 振动检测组 → CO2检测仪-05
+  { id: "gdb6", groupId: "grp3", deviceId: "d4" },   // 电能计量组 → 电能表-12
+  { id: "gdb7", groupId: "grp4", deviceId: "d12" },  // 网关设备组 → 智能网关-01
+  { id: "gdb8", groupId: "grp5", deviceId: "d9" },   // 安防监控组 → 摄像头-09
+  { id: "gdb9", groupId: "grp5", deviceId: "d7" },   // 安防监控组 → 烟雾报警器-11
+  { id: "gdb10", groupId: "grp6", deviceId: "d10" }, // 压力监测组 → 水位传感器-06
+  { id: "gdb11", groupId: "grp1", deviceId: "d11" }, // 温度传感器组 → 湿度计-08
 ]
 
 export const MOCK_MEMBERS: Member[] = [
@@ -191,6 +206,16 @@ export const MOCK_DEPARTMENTS: Department[] = [
   { id: "d8", name: "人力资源部", parentId: "d1", sortIndex: 5, level: 2 },
 ]
 
+// 模拟设备分组数据
+export const MOCK_DEVICE_GROUPS: DeviceGroup[] = [
+  { id: "grp1", name: "温度传感器组", deviceCount: 45, description: "所有温度传感器设备的分组，用于集中监控环境温度", createTime: "2024-01-15 09:00:00" },
+  { id: "grp2", name: "振动检测组", deviceCount: 32, description: "振动检测设备分组，用于设备健康状态监测", createTime: "2024-02-20 14:30:00" },
+  { id: "grp3", name: "电能计量组", deviceCount: 28, description: "电能计量设备分组，用于能源管理与电费统计", createTime: "2024-03-10 10:00:00" },
+  { id: "grp4", name: "网关设备组", deviceCount: 12, description: "边缘智能网关分组，负责协议转换与数据转发", createTime: "2024-04-05 08:00:00" },
+  { id: "grp5", name: "安防监控组", deviceCount: 56, description: "摄像头与安防设备分组，用于视频监控与安全防护", createTime: "2024-05-18 16:00:00" },
+  { id: "grp6", name: "压力监测组", deviceCount: 18, description: "压力传感器分组，用于管道与容器压力实时监测", createTime: "2024-06-12 11:30:00" },
+]
+
 // 模拟产品数据
 export const MOCK_PRODUCTS: Product[] = [
   { id: "prod1", name: "TMP-3000 温度传感器", description: "工业级温度传感器，支持MQTT协议", accessType: "MQTT", deviceType: "传感器", status: 1, categoryName: "环境监测", deviceCount: 45, createTime: "2024-01-15 09:00:00" },
@@ -235,4 +260,42 @@ export const MOCK_ORG_ASSETS: AssetBinding[] = [
   { id: "ab7", orgId: "d2", type: "device", targetId: "d2", targetName: "振动检测仪-03", permission: "read-write", accessType: "HTTP", status: 1 },
   { id: "ab8", orgId: "d3", type: "device", targetId: "d3", targetName: "压力表-07", permission: "read-write", accessType: "CoAP", status: 0 },
   { id: "ab9", orgId: "d3", type: "device", targetId: "d4", targetName: "电能表-12", permission: "read", accessType: "Modbus", status: 1 },
+]
+
+// 模拟应用模块数据
+export const MOCK_APP_MODULES: AppModule[] = [
+  {
+    id: 'app1', name: '设备监控', icon: '📺', description: '设备状态实时监控与管理', status: 'enabled', route: '/app-device-monitor', version: '1.2.0', provider: '星纵物联', boundDevices: ['d1', 'd3', 'd5'],
+    children: [
+      { id: 'app1-1', name: '设备概览', route: '/app-device-overview', icon: 'Dashboard' },
+      { id: 'app1-2', name: '设备管理', route: '/app-device-manage', icon: 'Database' },
+    ],
+  },
+  {
+    id: 'app2', name: '客流统计', icon: '👥', description: '人员流动数据统计与分析', status: 'enabled', route: '/app-passenger-flow', version: '2.1.0', provider: '星纵物联', boundDevices: ['d2', 'd6'],
+  },
+  {
+    id: 'app3', name: '能耗看板', icon: '⚡', description: '能源消耗数据可视化与统计', status: 'enabled', route: '/app-energy-dashboard', version: '1.5.0', provider: '星纵物联', boundDevices: ['d4', 'd10'],
+    children: [
+      { id: 'app3-1', name: '电能概览', route: '/app-energy-overview', icon: 'Thunderbolt' },
+      { id: 'app3-2', name: '能耗统计', route: '/app-energy-stats', icon: 'BarChart' },
+    ],
+  },
+  {
+    id: 'app4', name: '告警信息', icon: '🔔', description: '实时告警监控与通知推送', status: 'enabled', route: '/app-alarm-info', version: '1.0.0', provider: '星纵物联', boundDevices: ['d7'],
+  },
+]
+
+// 模拟公共产品数据
+export const MOCK_PUBLIC_PRODUCTS: PublicProduct[] = [
+  { id: "pp1", name: "TMP-3000 温度传感器", manufacturer: "星纵物联", model: "TMP-3000", productKey: "PP_kQ3mXLaA7Z", createTime: "2024-01-15 09:00:00" },
+  { id: "pp2", name: "VIB-200X 振动检测仪", manufacturer: "星纵物联", model: "VIB-200X", productKey: "PP_mRe5oxjpE", createTime: "2024-02-20 14:30:00" },
+  { id: "pp3", name: "ELM-500 电能表", manufacturer: "星纵物联", model: "ELM-500", productKey: "PP_nySHqYrHUE", createTime: "2024-03-10 10:00:00" },
+  { id: "pp4", name: "GW-Pro 智能网关", manufacturer: "星纵物联", model: "GW-Pro", productKey: "PP_pRLPIqYCZc", createTime: "2024-04-05 08:00:00" },
+  { id: "pp5", name: "CAM-4K 摄像头", manufacturer: "星纵物联", model: "CAM-4K", productKey: "PP_qMEoVGRqRE", createTime: "2024-05-18 16:00:00" },
+  { id: "pp6", name: "SMK-V2 烟雾报警器", manufacturer: "星纵物联", model: "SMK-V2", productKey: "PP_rXReLo5xjpE", createTime: "2024-06-12 11:30:00" },
+  { id: "pp7", name: "ACC-100 门禁控制器", manufacturer: "星纵物联", model: "ACC-100", productKey: "PP_sYcQmULaA3", createTime: "2024-07-22 08:45:00" },
+  { id: "pp8", name: "FLW-80A 流量计", manufacturer: "星纵物联", model: "FLW-80A", productKey: "PP_tCQmULaA3Z", createTime: "2024-08-30 13:20:00" },
+  { id: "pp9", name: "CO2-X1 二氧化碳检测仪", manufacturer: "星纵物联", model: "CO2-X1", productKey: "PP_uDRe5oxjpE", createTime: "2024-09-15 15:00:00" },
+  { id: "pp10", name: "PRS-100 压力传感器", manufacturer: "星纵物联", model: "PRS-100", productKey: "PP_vEySHqYrHU", createTime: "2024-10-08 09:45:00" },
 ]
