@@ -15,6 +15,9 @@ import ProjectSystemPage from '@/modules/authentication-manager-ui/views/system/
 import PlaceholderPage from '@/layouts/PlaceholderPage.vue'
 import AppConfigPage from '@/modules/app-manager-ui/views/AppConfigPage.vue'
 import AppDetailPage from '@/modules/app-manager-ui/views/AppDetailPage.vue'
+import AppDeviceManagePage from '@/modules/app-manager-ui/views/AppDeviceManagePage.vue'
+import AppPassengerFlowPage from '@/modules/app-manager-ui/views/AppPassengerFlowPage.vue'
+import AppEnergyOverviewPage from '@/modules/app-manager-ui/views/AppEnergyOverviewPage.vue'
 
 const routes = [
   { path: '/', redirect: '/login' },
@@ -50,10 +53,10 @@ const routes = [
   // 应用模块占位页面（全部注册，启用后可直接跳转）
   { path: '/app-device-monitor', name: 'app-device-monitor', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备监控' } }] },
   { path: '/app-device-overview', name: 'app-device-overview', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备概览' } }] },
-  { path: '/app-device-manage', name: 'app-device-manage', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '设备管理' } }] },
-  { path: '/app-passenger-flow', name: 'app-passenger-flow', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '客流统计' } }] },
+  { path: '/app-device-manage', name: 'app-device-manage', component: ProjectShell, children: [{ path: '', component: AppDeviceManagePage }] },
+  { path: '/app-passenger-flow', name: 'app-passenger-flow', component: ProjectShell, children: [{ path: '', component: AppPassengerFlowPage }] },
   { path: '/app-energy-dashboard', name: 'app-energy-dashboard', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '能耗看板' } }] },
-  { path: '/app-energy-overview', name: 'app-energy-overview', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '电能概览' } }] },
+  { path: '/app-energy-overview', name: 'app-energy-overview', component: ProjectShell, children: [{ path: '', component: AppEnergyOverviewPage }] },
   { path: '/app-energy-stats', name: 'app-energy-stats', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '能耗统计' } }] },
   { path: '/app-alarm-info', name: 'app-alarm-info', component: ProjectShell, children: [{ path: '', component: PlaceholderPage, props: { label: '告警信息' } }] },
 ]

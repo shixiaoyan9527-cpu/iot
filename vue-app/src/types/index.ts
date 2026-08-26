@@ -15,6 +15,17 @@ export interface Device {
   description?: string; createTime?: string
   accessType?: string // 接入方式
   location?: string  // 安装位置
+  // ===== 设备监控遥测数据（可选，按设备类型动态展示） =====
+  battery?: number            // 电池电量(%)
+  temperature?: number        // 温度(℃)
+  humidity?: number           // 湿度(%)
+  co2?: number                // CO2 浓度(ppm)
+  doorState?: 'open' | 'closed'  // 门磁开关状态
+  tamper?: boolean            // 防拆触发(true=已触发)
+  wifiSignal?: number         // 信号强度档位(0-4)
+  signalType?: string         // 通信方式(WiFi/LoRa/Zigbee/NB-IoT/以太网)
+  updateTime?: string         // 最近一次遥测上报时间(YYYY-MM-DD HH:mm:ss)
+  propStatus?: string         // 业务属性状态：设备上报的业务状态(正常/超标/漏水/高温/超压/开门等)，与在线/离线/告警独立
 }
 
 // 产品实体

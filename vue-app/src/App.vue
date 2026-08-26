@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RobotOutlined, CloseOutlined, SendOutlined } from '@ant-design/icons-vue'
-import { Button, Input } from 'ant-design-vue'
+import { Button, Input, ConfigProvider } from 'ant-design-vue'
+import zhCN from 'ant-design-vue/es/locale/zh_CN'
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
+
+// 全局中文 locale：让 ant-design-vue 组件（分页 page/goto、表格空态、日期等）显示中文
+dayjs.locale('zh-cn')
 
 const chatOpen = ref(false)
 const draftMessage = ref('')
@@ -26,6 +32,7 @@ function sendMessage() {
 </script>
 
 <template>
+  <ConfigProvider :locale="zhCN">
   <router-view />
 
   <div class="ai-agent-widget">
@@ -68,6 +75,7 @@ function sendMessage() {
       <RobotOutlined />
     </button>
   </div>
+  </ConfigProvider>
 </template>
 
 <style scoped>

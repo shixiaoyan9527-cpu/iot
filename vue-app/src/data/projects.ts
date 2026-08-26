@@ -9,18 +9,18 @@ export const INITIAL_PROJECTS: Project[] = [
 ]
 
 export const MOCK_DEVICES: Device[] = [
-  { id: "d1", name: "温度传感器-01", status: "online", type: "传感器", product: "TMP-3000", lastOnline: "2025-06-22 16:30:00", location: "A栋3层机房" },
-  { id: "d2", name: "振动检测仪-03", status: "online", type: "检测仪", product: "VIB-200X", lastOnline: "2025-06-22 16:28:00", location: "B栋1层生产线" },
-  { id: "d3", name: "压力表-07", status: "offline", type: "传感器", product: "PRS-100", lastOnline: "2025-06-21 08:14:00", location: "C栋2层管道间" },
-  { id: "d4", name: "电能表-12", status: "alert", type: "计量仪", product: "ELM-500", lastOnline: "2025-06-22 15:00:00", location: "配电室A" },
-  { id: "d5", name: "流量计-02", status: "online", type: "传感器", product: "FLW-80A", lastOnline: "2025-06-22 16:31:00", location: "供水站1号" },
-  { id: "d6", name: "CO2检测仪-05", status: "online", type: "检测仪", product: "CO2-X1", lastOnline: "2025-06-22 16:25:00", location: "D栋地下车库" },
-  { id: "d7", name: "烟雾报警器-11", status: "offline", type: "报警器", product: "SMK-V2", lastOnline: "2025-06-20 22:10:00", location: "E栋走廊" },
-  { id: "d8", name: "门禁控制器-04", status: "online", type: "控制器", product: "ACC-100", lastOnline: "2025-06-22 16:29:00", location: "主入口大门" },
-  { id: "d9", name: "摄像头-09", status: "online", type: "视频", product: "CAM-4K", lastOnline: "2025-06-22 16:32:00", location: "园区东门" },
-  { id: "d10", name: "水位传感器-06", status: "alert", type: "传感器", product: "WLV-50", lastOnline: "2025-06-22 14:55:00", location: "蓄水池B区" },
-  { id: "d11", name: "湿度计-08", status: "online", type: "传感器", product: "HUM-30", lastOnline: "2025-06-22 16:27:00", location: "A栋3层仓库" },
-  { id: "d12", name: "智能网关-01", status: "online", type: "网关", product: "GW-Pro", lastOnline: "2025-06-22 16:33:00", location: "中控室" },
+  { id: "d1", name: "温度传感器-01", status: "online", type: "传感器", product: "TMP-3000", lastOnline: "2025-06-22 16:30:00", location: "A栋3层机房", battery: 85, temperature: 26.3, humidity: 48, wifiSignal: 4, signalType: "WiFi", updateTime: "2025-06-22 16:30:00", propStatus: "正常" },
+  { id: "d2", name: "振动检测仪-03", status: "online", type: "检测仪", product: "VIB-200X", lastOnline: "2025-06-22 16:28:00", location: "B栋1层生产线", battery: 72, temperature: 31.5, wifiSignal: 3, signalType: "Zigbee", updateTime: "2025-06-22 16:28:00", propStatus: "正常" },
+  { id: "d3", name: "压力表-07", status: "offline", type: "传感器", product: "PRS-100", lastOnline: "2025-06-21 08:14:00", location: "C栋2层管道间", battery: 15, temperature: 28.0, wifiSignal: 0, signalType: "NB-IoT", updateTime: "2025-06-21 08:14:00" },
+  { id: "d4", name: "电能表-12", status: "alert", type: "计量仪", product: "ELM-500", lastOnline: "2025-06-22 15:00:00", location: "配电室A", temperature: 42.1, wifiSignal: 4, signalType: "以太网", updateTime: "2025-06-22 15:00:00", propStatus: "超标" },
+  { id: "d5", name: "流量计-02", status: "online", type: "传感器", product: "FLW-80A", lastOnline: "2025-06-22 16:31:00", location: "供水站1号", battery: 91, temperature: 25.8, humidity: 62, wifiSignal: 3, signalType: "LoRa", updateTime: "2025-06-22 16:31:00", propStatus: "正常" },
+  { id: "d6", name: "CO2检测仪-05", status: "online", type: "检测仪", product: "CO2-X1", lastOnline: "2025-06-22 16:25:00", location: "D栋地下车库", co2: 680, temperature: 24.6, humidity: 55, wifiSignal: 4, signalType: "WiFi", updateTime: "2025-06-22 16:25:00", propStatus: "正常" },
+  { id: "d7", name: "烟雾报警器-11", status: "offline", type: "报警器", product: "SMK-V2", lastOnline: "2025-06-20 22:10:00", location: "E栋走廊", battery: 8, wifiSignal: 0, signalType: "Zigbee", updateTime: "2025-06-20 22:10:00" },
+  { id: "d8", name: "门禁控制器-04", status: "online", type: "控制器", product: "ACC-100", lastOnline: "2025-06-22 16:29:00", location: "主入口大门", doorState: "closed", tamper: false, battery: 88, wifiSignal: 4, signalType: "WiFi", updateTime: "2025-06-22 16:29:00", propStatus: "关门" },
+  { id: "d9", name: "摄像头-09", status: "online", type: "视频", product: "CAM-4K", lastOnline: "2025-06-22 16:32:00", location: "园区东门", temperature: 38.2, wifiSignal: 4, signalType: "以太网", updateTime: "2025-06-22 16:32:00", propStatus: "正常" },
+  { id: "d10", name: "水位传感器-06", status: "alert", type: "传感器", product: "WLV-50", lastOnline: "2025-06-22 14:55:00", location: "蓄水池B区", battery: 23, temperature: 22.4, humidity: 95, wifiSignal: 2, signalType: "NB-IoT", updateTime: "2025-06-22 14:55:00", propStatus: "漏水" },
+  { id: "d11", name: "湿度计-08", status: "online", type: "传感器", product: "HUM-30", lastOnline: "2025-06-22 16:27:00", location: "A栋3层仓库", battery: 78, temperature: 23.9, humidity: 51, wifiSignal: 3, signalType: "Zigbee", updateTime: "2025-06-22 16:27:00", propStatus: "正常" },
+  { id: "d12", name: "智能网关-01", status: "online", type: "网关", product: "GW-Pro", lastOnline: "2025-06-22 16:33:00", location: "中控室", temperature: 35.6, wifiSignal: 4, signalType: "以太网", updateTime: "2025-06-22 16:33:00", propStatus: "正常" },
 ]
 
 // 分组-设备绑定关系（设备归属分组的映射）
@@ -265,7 +265,7 @@ export const MOCK_ORG_ASSETS: AssetBinding[] = [
 // 模拟应用模块数据
 export const MOCK_APP_MODULES: AppModule[] = [
   {
-    id: 'app1', name: '设备监控', icon: '📺', description: '设备状态实时监控与管理', status: 'enabled', route: '/app-device-monitor', version: '1.2.0', provider: '星纵物联', boundDevices: ['d1', 'd3', 'd5'],
+    id: 'app1', name: '设备监控', icon: '📺', description: '设备状态实时监控与管理', status: 'enabled', route: '/app-device-monitor', version: '1.2.0', provider: '星纵物联', boundDevices: ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10', 'd11', 'd12'],
     children: [
       { id: 'app1-1', name: '设备概览', route: '/app-device-overview', icon: 'Dashboard' },
       { id: 'app1-2', name: '设备管理', route: '/app-device-manage', icon: 'Database' },

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设备监控 / 设备管理 — 预览</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #262626; font-size: 14px; }
+  .page { padding: 16px 24px 24px; }
+
+  /* A. 面包屑 */
+  .breadcrumb { font-size: 14px; color: #8c8c8c; margin-bottom: 16px; }
+  .breadcrumb .sep { margin: 0 8px; }
+  .breadcrumb .cur { color: #262626; }
+
+  /* B. 统计卡片 */
+  .stats-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 12px; }
+  .stat-card { background: #fff; padding: 16px 20px; border-radius: 8px; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .stat-card .ico { width: 48px; height: 48px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .stat-card .val { font-size: 26px; font-weight: 700; color: #262626; line-height: 1.2; }
+  .stat-card .lbl { font-size: 13px; color: #8c8c8c; }
+
+  /* C. 筛选工具栏 */
+  .toolbar { background: #fff; padding: 12px 20px; border-radius: 8px; margin-bottom: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 15px; height: 32px; border-radius: 6px; border: 1px solid #d9d9d9; background: #fff; cursor: pointer; font-size: 14px; color: #262626; transition: all .2s; }
+  .btn:hover { border-color: #1677ff; color: #1677ff; }
+  .btn-primary { background: #1677ff; border-color: #1677ff; color: #fff; }
+  .btn-primary:hover { background: #4096ff; border-color: #4096ff; color: #fff; }
+  .btn-small { height: 28px; padding: 0 8px; font-size: 13px; }
+  .btn-ghost { border-color: #1677ff; color: #1677ff; background: #fff; }
+  .select, .input { height: 32px; border-radius: 6px; border: 1px solid #d9d9d9; padding: 0 11px; font-size: 14px; background: #fff; outline: none; }
+  .select { cursor: pointer; }
+  .select:focus, .input:focus { border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22,119,255,.1); }
+  .input { width: 220px; }
+
+  /* 主体 */
+  .main { display: flex; background: #fff; border-radius: 8px; min-height: 420px; }
+
+  /* D. 分组树 */
+  .group-panel { width: 260px; flex-shrink: 0; border-right: 1px solid #f0f0f0; padding: 16px; display: flex; flex-direction: column; }
+  .group-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .group-search { margin-bottom: 12px; }
+  .group-search .input { width: 100%; }
+  .tree { flex: 1; min-height: 0; overflow-y: auto; }
+  .tree-node { padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; font-size: 14px; }
+  .tree-node:hover { background: #f5f5f5; }
+  .tree-node.active { background: #e6f4ff; color: #1677ff; }
+  .tree-toggle { margin-right: 6px; font-size: 10px; color: #bfbfbf; width: 12px; }
+
+  /* E. 卡片区 */
+  .cards-wrap { flex: 1; min-width: 0; padding: 16px; display: flex; flex-direction: column; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+  .card { border: 1px solid #f0f0f0; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; transition: box-shadow .2s, border-color .2s; }
+  .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.08); border-color: #d9d9d9; }
+
+  .card-head { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f5f5f5; gap: 8px; }
+  .card-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .wifi-ico { flex-shrink: 0; cursor: default; }
+
+  .card-body { display: flex; padding: 14px; gap: 14px; flex: 1; }
+  .card-left { width: 96px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .device-img { width: 72px; height: 72px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 48px; }
+  .status-tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 4px; font-size: 12px; }
+  .status-tag .sdot { width: 6px; height: 6px; border-radius: 50%; }
+  .st-online { color: #52c41a; background: #f6ffed; border: 1px solid #b7eb8f; }
+  .st-online .sdot { background: #52c41a; }
+  .st-alert { color: #ff4d4f; background: #fff2f0; border: 1px solid #ffccc7; }
+  .st-alert .sdot { background: #ff4d4f; }
+  .st-offline { color: #8c8c8c; background: #fafafa; border: 1px solid #d9d9d9; }
+  .st-offline .sdot { background: #bfbfbf; }
+
+  .tele { flex: 1; min-width: 0; display: grid; grid-template-columns: 56px 1fr; row-gap: 8px; column-gap: 8px; align-content: center; }
+  .tele .k { font-size: 12px; color: #8c8c8c; }
+  .tele .v { font-size: 13px; color: #262626; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tele .v.alarm-text { color: #ff4d4f; }
+
+  .card-foot { padding: 10px 14px; border-top: 1px solid #f5f5f5; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .update-time { font-size: 12px; color: #8c8c8c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .foot-btns { display: flex; gap: 4px; flex-shrink: 0; }
+
+  .empty { text-align: center; padding: 60px 0; color: #bfbfbf; }
+
+  /* F. 分页 */
+  .pager { padding: 16px 0 0; margin-top: 16px; border-top: 1px solid #f0f0f0; display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pager .total { font-size: 13px; color: #8c8c8c; margin-right: auto; }
+  .pg-btn { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid #d9d9d9; background: #fff; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .pg-btn:hover:not(.disabled):not(.active) { border-color: #1677ff; color: #1677ff; }
+  .pg-btn.active { background: #1677ff; border-color: #1677ff; color: #fff; }
+  .pg-btn.disabled { color: #bfbfbf; cursor: not-allowed; background: #fafafa; }
+  .pg-size { height: 32px; border-radius: 6px; border: 1px solid #d9d9d9; padding: 0 8px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <!-- A. 面包屑 -->
+  <div class="breadcrumb">
+    <span>设备监控</span><span class="sep">/</span><span class="cur">设备管理</span>
+  </div>
+
+  <!-- B. 状态统计卡片 -->
+  <div class="stats-cards" id="stats"></div>
+
+  <!-- C. 筛选工具栏：分组按钮 + 统一三件套搜索 -->
+  <div class="toolbar">
+    <button class="btn btn-primary" id="toggleGroup">☰ 分组</button>
+    <select class="select" id="selField" style="width:130px;">
+      <option value="name">设备名称</option>
+      <option value="product">产品Key</option>
+      <option value="online">在线状态</option>
+      <option value="alarm">报警状态</option>
+      <option value="propStatus">业务状态</option>
+    </select>
+    <select class="select" id="selMode" style="width:110px;">
+      <option value="include">包含</option>
+      <option value="exclude">不包含</option>
+    </select>
+    <input class="input" id="kw" placeholder="请输入关键字" />
+    <button class="btn btn-primary" id="btnSearch">🔍 搜索</button>
+    <button class="btn" id="btnRefresh">↻ 刷新</button>
+  </div>
+
+  <!-- 主体 -->
+  <div class="main">
+    <!-- D. 分组树 -->
+    <div class="group-panel" id="groupPanel">
+      <div class="group-title">设备分组</div>
+      <div class="group-search">
+        <input class="input" id="groupKw" placeholder="搜索分组" />
+      </div>
+      <div class="tree" id="tree"></div>
+    </div>
+
+    <!-- E + F -->
+    <div class="cards-wrap">
+      <div class="cards" id="cards"></div>
+      <div class="empty" id="empty" style="display:none;">暂无匹配设备</div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ Mock 数据（与 projects.ts 一致） ============
+const groups = [
+  { id: 'grp1', name: '温度传感器组' },
+  { id: 'grp2', name: '振动检测组' },
+  { id: 'grp3', name: '电能计量组' },
+  { id: 'grp4', name: '网关设备组' },
+  { id: 'grp5', name: '安防监控组' },
+  { id: 'grp6', name: '压力监测组' },
+];
+const bindings = [
+  { groupId: 'grp1', deviceId: 'd1' }, { groupId: 'grp1', deviceId: 'd3' }, { groupId: 'grp1', deviceId: 'd5' }, { groupId: 'grp1', deviceId: 'd11' },
+  { groupId: 'grp2', deviceId: 'd2' }, { groupId: 'grp2', deviceId: 'd6' },
+  { groupId: 'grp3', deviceId: 'd4' },
+  { groupId: 'grp4', deviceId: 'd12' },
+  { groupId: 'grp5', deviceId: 'd9' }, { groupId: 'grp5', deviceId: 'd7' },
+  { groupId: 'grp6', deviceId: 'd10' },
+];
+const devices = [
+  { id: 'd1', name: '温度传感器-01', status: 'online', type: '传感器', product: 'TMP-3000', battery: 85, temperature: 26.3, humidity: 48, wifiSignal: 4, signalType: 'WiFi', updateTime: '2025-06-22 16:30:00', propStatus: '正常' },
+  { id: 'd2', name: '振动检测仪-03', status: 'online', type: '检测仪', product: 'VIB-200X', battery: 72, temperature: 31.5, wifiSignal: 3, signalType: 'Zigbee', updateTime: '2025-06-22 16:28:00', propStatus: '正常' },
+  { id: 'd3', name: '压力表-07', status: 'offline', type: '传感器', product: 'PRS-100', battery: 15, temperature: 28.0, wifiSignal: 0, signalType: 'NB-IoT', updateTime: '2025-06-21 08:14:00' },
+  { id: 'd4', name: '电能表-12', status: 'alert', type: '计量仪', product: 'ELM-500', temperature: 42.1, wifiSignal: 4, signalType: '以太网', updateTime: '2025-06-22 15:00:00', propStatus: '超标' },
+  { id: 'd5', name: '流量计-02', status: 'online', type: '传感器', product: 'FLW-80A', battery: 91, temperature: 25.8, humidity: 62, wifiSignal: 3, signalType: 'LoRa', updateTime: '2025-06-22 16:31:00', propStatus: '正常' },
+  { id: 'd6', name: 'CO2检测仪-05', status: 'online', type: '检测仪', product: 'CO2-X1', co2: 680, temperature: 24.6, humidity: 55, wifiSignal: 4, signalType: 'WiFi', updateTime: '2025-06-22 16:25:00', propStatus: '正常' },
+  { id: 'd7', name: '烟雾报警器-11', status: 'offline', type: '报警器', product: 'SMK-V2', battery: 8, wifiSignal: 0, signalType: 'Zigbee', updateTime: '2025-06-20 22:10:00' },
+  { id: 'd8', name: '门禁控制器-04', status: 'online', type: '控制器', product: 'ACC-100', doorState: 'closed', tamper: false, battery: 88, wifiSignal: 4, signalType: 'WiFi', updateTime: '2025-06-22 16:29:00', propStatus: '关门' },
+  { id: 'd9', name: '摄像头-09', status: 'online', type: '视频', product: 'CAM-4K', temperature: 38.2, wifiSignal: 4, signalType: '以太网', updateTime: '2025-06-22 16:32:00', propStatus: '正常' },
+  { id: 'd10', name: '水位传感器-06', status: 'alert', type: '传感器', product: 'WLV-50', battery: 23, temperature: 22.4, humidity: 95, wifiSignal: 2, signalType: 'NB-IoT', updateTime: '2025-06-22 14:55:00', propStatus: '漏水' },
+  { id: 'd11', name: '湿度计-08', status: 'online', type: '传感器', product: 'HUM-30', battery: 78, temperature: 23.9, humidity: 51, wifiSignal: 3, signalType: 'Zigbee', updateTime: '2025-06-22 16:27:00', propStatus: '正常' },
+  { id: 'd12', name: '智能网关-01', status: 'online', type: '网关', product: 'GW-Pro', temperature: 35.6, wifiSignal: 4, signalType: '以太网', updateTime: '2025-06-22 16:33:00', propStatus: '正常' },
+];
+
+// 设备类型图标（emoji 占位）
+const typeIconMap = {
+  '网关': { icon: '📡', color: '#1677ff', bg: '#e6f4ff' },
+  '传感器': { icon: '🌡️', color: '#52c41a', bg: '#f6ffed' },
+  '检测仪': { icon: '🔬', color: '#722ed1', bg: '#f9f0ff' },
+  '计量仪': { icon: '⚡', color: '#faad14', bg: '#fffbe6' },
+  '报警器': { icon: '🔔', color: '#fa8c16', bg: '#fff7e6' },
+  '控制器': { icon: '🔒', color: '#13c2c2', bg: '#e6fffb' },
+  '视频': { icon: '📹', color: '#eb2f96', bg: '#fff0f6' },
+};
+function typeIcon(d) { return typeIconMap[d.type] || { icon: '📦', color: '#8c8c8c', bg: '#fafafa' }; }
+
+// 遥测字段配置：「状态」显示业务属性状态(propStatus)，与在线/离线/告警独立
+const COMMON_FIELDS = [
+  { label: '电池', key: 'battery', unit: '%' },
+  { label: '温度', key: 'temperature', unit: '℃' },
+  { label: '湿度', key: 'humidity', unit: '%' },
+  { label: '状态', key: 'propStatus' },
+];
+const ENV_FIELDS = [
+  { label: 'CO2', key: 'co2', unit: 'ppm' },
+  { label: '温度', key: 'temperature', unit: '℃' },
+  { label: '湿度', key: 'humidity', unit: '%' },
+  { label: '状态', key: 'propStatus' },
+];
+const DOOR_FIELDS = [
+  { label: '状态', key: 'doorState' },
+  { label: '防拆', key: 'tamper' },
+  { label: '电池', key: 'battery', unit: '%' },
+];
+function getTeleFields(d) {
+  if ((d.product || '').includes('CO2') || d.name.includes('CO2')) return ENV_FIELDS;
+  if (d.type === '控制器' || d.name.includes('门禁')) return DOOR_FIELDS;
+  return COMMON_FIELDS;
+}
+function fieldText(d, f) {
+  const raw = d[f.key];
+  if (raw == null) return '-';
+  let v;
+  if (f.key === 'doorState') v = raw === 'open' ? '开门' : raw === 'closed' ? '关门' : '-';
+  else if (f.key === 'tamper') v = raw === true ? '已触发' : raw === false ? '正常' : '-';
+  else if (f.key === 'propStatus') v = String(raw);
+  else v = String(raw);
+  if (v === '-' || v === '') return '-';
+  return f.unit ? v + f.unit : v;
+}
+
+// 状态样式
+function statusClass(s) { return s === 'online' ? 'st-online' : s === 'alert' ? 'st-alert' : 'st-offline'; }
+function statusText(s) { return s === 'online' ? '正常' : s === 'alert' ? '告警' : '离线'; }
+
+// WiFi 图标颜色：离线灰；在线满信号绿、弱信号橙
+function wifiColor(d) {
+  if (d.status === 'offline') return '#bfbfbf';
+  const lvl = Math.max(0, Math.min(4, d.wifiSignal || 0));
+  return lvl >= 3 ? '#52c41a' : lvl >= 1 ? '#faad14' : '#bfbfbf';
+}
+// WiFi SVG 图标（三层弧 + 底点）
+function wifiSvg(d) {
+  const color = wifiColor(d);
+  const lvl = Math.max(0, Math.min(4, d.wifiSignal || 0));
+  const text = ['无信号','弱','中','良','强'][lvl];
+  const online = d.status === 'offline' ? '离线' : '在线';
+  const title = `${d.signalType || '未知'} · 信号${text} · ${online}`;
+  // 三层弧 + 底点，fill 全色；离线时整图灰
+  return `<svg class="wifi-ico" viewBox="0 0 24 24" width="18" height="18" fill="${color}" title="${title}">
+    <path d="M12 19.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/>
+    <path d="M16.9 15.6C15.6 14.4 13.9 13.8 12 13.8s-3.6.6-4.9 1.8l-1.4-1.4c1.7-1.7 4-2.7 6.3-2.7s4.6 1 6.3 2.7l-1.4 1.4z" ${d.status==='offline'?'opacity=".4"':''}/>
+    <path d="M20.3 12.2C18.1 10 15.1 8.8 12 8.8S5.9 10 3.7 12.2l-1.4-1.4C4.8 8.3 8.3 6.8 12 6.8s7.2 1.5 9.7 4l-1.4 1.4z" ${d.status==='offline'?'opacity=".4"':''}/>
+    <path d="M23.7 8.8C20.5 5.6 16.4 3.8 12 3.8S3.5 5.6.3 8.8l-1.4-1.4C2.4 3.9 7 .8 12 .8s9.6 3.1 13.1 6.6l-1.4 1.4z" ${d.status==='offline'?'opacity=".4"':''}/>
+  </svg>`;
+}
+
+// ============ 状态 ============
+let selectedGroup = 'all';
+let searchField = 'name', searchMode = 'include', kw = '';
+let groupKw = '';
+let currentPage = 1, pageSize = 12;
+let showGroupPanel = true;
+
+// ============ 筛选：分组 + 字段（包含/不包含） ============
+function filteredDevices() {
+  let list = devices.slice();
+  if (selectedGroup !== 'all') {
+    const ids = bindings.filter(b => b.groupId === selectedGroup).map(b => b.deviceId);
+    list = list.filter(d => ids.includes(d.id));
+  }
+  const k = kw.trim().toLowerCase();
+  if (k) {
+    const include = searchMode === 'include';
+    list = list.filter(d => {
+      let match = false;
+      if (searchField === 'online') {
+        const map = { '在线': 'online', '离线': 'offline' };
+        const target = map[k] || k;
+        if (target === 'online') match = d.status === 'online' || d.status === 'alert';
+        else if (target === 'offline') match = d.status === 'offline';
+      } else if (searchField === 'alarm') {
+        if (k.includes('告警') || k === 'alert') match = d.status === 'alert';
+        else if (k.includes('正常') || k === 'normal') match = d.status !== 'alert';
+      } else {
+        const val = String(d[searchField] != null ? d[searchField] : '').toLowerCase();
+        match = val.includes(k);
+      }
+      return include ? match : !match;
+    });
+  }
+  return list;
+}
+
+// ============ 渲染：统计卡片 ============
+function renderStats() {
+  const list = filteredDevices();
+  const total = list.length;
+  const online = list.filter(d => d.status === 'online' || d.status === 'alert').length;
+  const offline = list.filter(d => d.status === 'offline').length;
+  const alarm = list.filter(d => d.status === 'alert').length;
+  const data = [
+    { label: '总数', value: total, color: '#1677ff', bg: '#e6f4ff', icon: '📦' },
+    { label: '在线', value: online, color: '#52c41a', bg: '#f6ffed', icon: '📶' },
+    { label: '离线', value: offline, color: '#8c8c8c', bg: '#fafafa', icon: '🔌' },
+    { label: '告警', value: alarm, color: '#ff4d4f', bg: '#fff2f0', icon: '⚠️' },
+  ];
+  document.getElementById('stats').innerHTML = data.map(s =>
+    `<div class="stat-card">
+      <div class="ico" style="background:${s.bg};color:${s.color}">${s.icon}</div>
+      <div><div class="lbl">${s.label}</div><div class="val">${s.value}</div></div>
+    </div>`
+  ).join('');
+}
+
+// ============ 渲染：分组树 ============
+function renderTree() {
+  const filtered = groups.filter(g => g.name.toLowerCase().includes(groupKw.toLowerCase()));
+  const rootNode = `<div class="tree-node ${selectedGroup === 'all' ? 'active' : ''}" onclick="selectGroup('all')"><span class="tree-toggle">▾</span>全部</div>`;
+  const children = filtered.map(g =>
+    `<div class="tree-node ${selectedGroup === g.id ? 'active' : ''}" style="margin-left:14px;" onclick="selectGroup('${g.id}')"><span class="tree-toggle">•</span>${g.name}</div>`
+  ).join('');
+  document.getElementById('tree').innerHTML = rootNode + children;
+}
+
+// ============ 渲染：卡片 ============
+function renderCards() {
+  const list = filteredDevices();
+  const total = list.length;
+  const start = (currentPage - 1) * pageSize;
+  const page = list.slice(start, start + pageSize);
+
+  if (page.length === 0) {
+    document.getElementById('cards').innerHTML = '';
+    document.getElementById('empty').style.display = 'block';
+    document.getElementById('pager').innerHTML = '';
+    return;
+  }
+  document.getElementById('empty').style.display = 'none';
+
+  document.getElementById('cards').innerHTML = page.map(d => {
+    const ti = typeIcon(d);
+    const fields = getTeleFields(d).map(f => {
+      const v = fieldText(d, f);
+      // 异常业务属性状态标红
+      let alarm = false;
+      if (f.key === 'propStatus') alarm = v !== '-' && v !== '正常';
+      else if (f.key === 'doorState') alarm = v === '开门';
+      else if (f.key === 'tamper') alarm = v === '已触发';
+      const alarmCls = alarm ? ' alarm-text' : '';
+      return `<span class="k">${f.label}</span><span class="v${alarmCls}">${v}</span>`;
+    }).join('');
+
+    return `
+      <div class="card">
+        <div class="card-head">
+          <span class="card-name">${d.name}</span>
+          ${wifiSvg(d)}
+        </div>
+        <div class="card-body">
+          <div class="card-left">
+            <div class="device-img" style="background:${ti.bg}">${ti.icon}</div>
+            <span class="status-tag ${statusClass(d.status)}"><span class="sdot"></span>${statusText(d.status)}</span>
+          </div>
+          <div class="tele">${fields}</div>
+        </div>
+        <div class="card-foot">
+          <span class="update-time">更新时间：${d.updateTime || '-'}</span>
+          <span class="foot-btns">
+            <button class="btn btn-small" onclick="refreshDevice('${d.id}')">↻ 更新</button>
+            <button class="btn btn-small btn-ghost" onclick="goDetail('${d.id}')">详情</button>
+          </span>
+        </div>
+      </div>`;
+  }).join('');
+
+  renderPager(total);
+}
+
+// ============ 渲染：分页 ============
+function renderPager(total) {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const btns = [];
+  btns.push(`<button class="pg-btn ${currentPage === 1 ? 'disabled' : ''}" ${currentPage === 1 ? '' : `onclick="goPage(${currentPage - 1})"`}>‹</button>`);
+  for (let i = 1; i <= totalPages; i++) {
+    btns.push(`<button class="pg-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`);
+  }
+  btns.push(`<button class="pg-btn ${currentPage === totalPages ? 'disabled' : ''}" ${currentPage === totalPages ? '' : `onclick="goPage(${currentPage + 1})"`}>›</button>`);
+  const sizeSel = `<select class="pg-size" onchange="changeSize(this.value)">
+    <option value="12" ${pageSize === 12 ? 'selected' : ''}>12 条/页</option>
+    <option value="24" ${pageSize === 24 ? 'selected' : ''}>24 条/页</option>
+    <option value="48" ${pageSize === 48 ? 'selected' : ''}>48 条/页</option>
+  </select>`;
+  document.getElementById('pager').innerHTML = `<span class="total">共 ${total} 台设备</span>` + btns.join('') + sizeSel;
+}
+
+// ============ 交互 ============
+function selectGroup(id) { selectedGroup = id; currentPage = 1; renderAll(); }
+function goPage(p) { currentPage = p; renderCards(); }
+function changeSize(v) { pageSize = +v; currentPage = 1; renderCards(); }
+function refreshDevice(id) {
+  const d = devices.find(x => x.id === id);
+  if (!d) return;
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  d.updateTime = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  if (d.temperature != null) d.temperature = +(Math.max(-40, Math.min(85, d.temperature + (Math.random()*0.4-0.2)))).toFixed(1);
+  if (d.humidity != null) d.humidity = Math.max(0, Math.min(100, Math.round(d.humidity + (Math.random()*0.6-0.3))));
+  if (d.co2 != null) d.co2 = Math.max(400, Math.min(2000, Math.round(d.co2 + (Math.random()*20-10))));
+  alert(`「${d.name}」数据已更新`);
+  renderAll();
+}
+function goDetail(id) { alert(`跳转设备详情页：/device-detail/${id}（实际页面为占位页）`); }
+
+function renderAll() { renderStats(); renderTree(); renderCards(); }
+
+// 绑定事件
+document.getElementById('toggleGroup').onclick = function() {
+  showGroupPanel = !showGroupPanel;
+  document.getElementById('groupPanel').style.display = showGroupPanel ? 'flex' : 'none';
+  this.classList.toggle('btn-primary', showGroupPanel);
+};
+document.getElementById('selField').onchange = function() { searchField = this.value; currentPage = 1; renderAll(); };
+document.getElementById('selMode').onchange = function() { searchMode = this.value; currentPage = 1; renderAll(); };
+document.getElementById('kw').oninput = function() { kw = this.value; currentPage = 1; renderAll(); };
+document.getElementById('btnSearch').onclick = function() { currentPage = 1; renderAll(); };
+document.getElementById('btnRefresh').onclick = function() {
+  searchField = 'name'; searchMode = 'include'; kw = '';
+  document.getElementById('selField').value = 'name';
+  document.getElementById('selMode').value = 'include';
+  document.getElementById('kw').value = '';
+  currentPage = 1; renderAll();
+  alert('已刷新筛选条件');
+};
+document.getElementById('groupKw').oninput = function() { groupKw = this.value; renderTree(); };
+
+// 初始渲染
+renderAll();
+</script>
+</body>
+</html>

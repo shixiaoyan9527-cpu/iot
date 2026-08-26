@@ -19,6 +19,8 @@ const router = useRouter()
 const route = useRoute()
 const store = useAppStore()
 const collapsed = ref(false)
+// 大屏伪全屏：看板页面切换全屏时隐藏顶部导航与侧边栏
+const fullscreen = computed(() => store.dashboardFullscreen)
 
 // 菜单点击路由映射
 const menuRouteMap: Record<string, string> = {
@@ -222,7 +224,7 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
 
 <template>
   <Layout style="height: 100vh; overflow: hidden;">
-    <Layout.Header style="height: 56px; background: #fff; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; padding: 0 20px; z-index: 10; box-shadow: 0 1px 2px rgba(0,0,0,.03);">
+    <Layout.Header v-show="!fullscreen" style="height: 56px; background: #fff; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; padding: 0 20px; z-index: 10; box-shadow: 0 1px 2px rgba(0,0,0,.03);">
       <div :style="{ width: collapsed ? '64px' : '240px', display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, borderRight: '1px solid #f0f0f0', height: '100%', justifyContent: collapsed ? 'center' : 'flex-start', transition: 'width 0.2s' }">
         <div style="width: 32px; height: 32px; background: #1677ff; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
           <ApiOutlined style="font-size: 18px; color: #fff;" />
@@ -278,7 +280,7 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
       </Space>
     </Layout.Header>
     <Layout>
-      <Layout.Sider :width="collapsed ? 64 : 240" style="background: #fff; border-right: 1px solid #f0f0f0; transition: width 0.2s; display: flex; flex-direction: column; height: calc(100vh - 56px);">
+      <Layout.Sider v-show="!fullscreen" :width="collapsed ? 64 : 240" style="background: #fff; border-right: 1px solid #f0f0f0; transition: width 0.2s; display: flex; flex-direction: column; height: calc(100vh - 56px);">
         <div style="flex: 1; overflow-y: auto; overflow-x: hidden;">
         <div ref="switcherRef" style="position: relative;">
           <div style="padding: 16px 20px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 12px; cursor: pointer;" @click="showSwitcher = !showSwitcher"
@@ -335,7 +337,7 @@ const dropdownItem = 'padding: 8px 16px; cursor: pointer; font-size: 14px; displ
           </Tooltip>
         </div>
       </Layout.Sider>
-      <Layout.Content style="background: #f0f2f5; overflow-y: auto;">
+      <Layout.Content :style="{ background: '#f0f2f5', overflowY: fullscreen ? 'hidden' : 'auto' }">
         <router-view />
       </Layout.Content>
     </Layout>

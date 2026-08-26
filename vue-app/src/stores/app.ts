@@ -386,6 +386,12 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  // 大屏伪全屏：隐藏 ProjectShell 顶部导航与侧边栏，让看板页面占满视口
+  const dashboardFullscreen = ref(false)
+  function toggleDashboardFullscreen() {
+    dashboardFullscreen.value = !dashboardFullscreen.value
+  }
+
   function addTenant(data: Omit<Tenant, 'id' | 'createdAt'>) {
     const now = new Date().toLocaleString('zh-CN', { hour12: false }).replace(/\//g, '-')
     tenants.value.push({
@@ -498,7 +504,7 @@ export const useAppStore = defineStore('app', () => {
     products, firmwares, positions, orgAssets, deviceGroups, devices, groupDeviceBindings,
     publicProducts, addPublicProduct, editPublicProduct, deletePublicProduct, batchDeletePublicProducts,
     currentPublicProduct, enterPublicProduct, exitPublicProduct,
-    appModules, addAppModule, enableAppModule, disableAppModule, removeAppModule, editAppModule, bindDeviceToApp, unbindDeviceFromApp,
+    appModules, addAppModule, enableAppModule, disableAppModule, removeAppModule, editAppModule, bindDeviceToApp, unbindDeviceFromApp, dashboardFullscreen, toggleDashboardFullscreen,
     login, logout, navigate, enterProject, manageProject,
     createProject, updateProject, removeProject,
     addAuthProject, editAuthProject, deleteAuthProject,
